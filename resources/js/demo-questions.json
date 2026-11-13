@@ -1,0 +1,77 @@
+[
+  {
+    "id": "mood",
+    "title": "Comment avez-vous vécu votre visite ?",
+    "type": "single",
+    "choices": [
+      "Décevant",
+      "Moyen",
+      "Correct",
+      "Très bien",
+      "Excellent"
+    ],
+    "values": [1, 2, 3, 4, 5],
+    "icons": [
+      "😢",
+      "😕",
+      "🙂",
+      "😊",
+      "🤩"
+    ]
+  },
+  {
+    "id": "recommend",
+    "title": "Recommanderiez-vous notre établissement ?",
+    "type": "single",
+    "choices": [
+      "Oui",
+      "Non"
+    ],
+    "values": [
+      "yes",
+      "no"
+    ]
+  },
+  {
+    "id": "highlights",
+    "title": "Qu’avez-vous particulièrement apprécié ?",
+    "type": "multiple",
+    "choices": [
+      "L’accueil",
+      "Le service",
+      "L’ambiance",
+      "La qualité"
+    ],
+    "values": [
+      "welcome",
+      "service",
+      "atmosphere",
+      "quality"
+    ]
+  },
+  {
+    "id": "score",
+    "title": "Quelle note donneriez-vous à votre visite ?",
+    "type": "single",
+    "choices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "hint": "De 1 (très insatisfait) à 10 (très satisfait)."
+  },
+  {
+    "id": "comment",
+    "title": "Que pourrions-nous améliorer ?",
+    "type": "text",
+    "optional": true,
+    "maxLength": 500
+  }
+]

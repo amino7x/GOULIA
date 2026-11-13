@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+    --color-primary: #d4af37;
+    --color-secondary: #0f172a;
+    --accent-glow: rgba(212, 175, 55, 0.35);
+    --primary-12: rgba(212, 175, 55, 0.12);
+    --primary-20: rgba(212, 175, 55, 0.20);
+    --primary-40: rgba(212, 175, 55, 0.42);
+    --primary-55: rgba(212, 175, 55, 0.55);
+    --secondary-dark: #1e293b;
+    --secondary-deep: #020617;
+    --bg-light-start: #f8f5ec;
+    --bg-light-mid: #f3ecda;
+    --bg-light-end: #ebe3cf;
+    --glass-light-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(252, 249, 242, 0.92));
+    --glass-dark-bg: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.92));
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+    font-family: var(--font-sans);
+    background: var(--bg-light-start);
+    min-height: 100vh;
+    color: #1e293b;
+    margin: 0;
+}
+
+.dark body {
+    background: var(--secondary-deep);
+}
+
+.luxe-bg-pattern {
+    background-color: var(--bg-light-start);
+    background-image:
+        radial-gradient(circle at 12% 18%, var(--primary-20) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, var(--primary-12) 0%, transparent 45%),
+        linear-gradient(145deg, var(--bg-light-start) 0%, var(--bg-light-mid) 52%, var(--bg-light-end) 100%);
+}
+
+.dark .luxe-bg-pattern {
+    background-color: var(--secondary-deep);
+    background-image:
+        radial-gradient(circle at 12% 20%, var(--primary-20) 0%, transparent 44%),
+        radial-gradient(circle at 88% 80%, var(--primary-12) 0%, transparent 44%),
+        radial-gradient(circle at 50% 35%, var(--secondary-dark) 0%, var(--secondary-deep) 100%);
+}
+
+.glass-frame {
+    background: var(--glass-light-bg);
+    border: 2px solid var(--color-primary);
+    box-shadow:
+        0 0 40px var(--accent-glow),
+        0 25px 50px -12px rgba(15, 23, 42, 0.18),
+        inset 0 0 15px rgba(255, 255, 255, 0.85);
+    border-radius: 2.25rem;
+    backdrop-filter: blur(20px);
+}
+
+.dark .glass-frame {
+    background: var(--glass-dark-bg);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 38px var(--accent-glow), 0 25px 50px -12px rgba(0, 0, 0, 0.85);
+    color: #f8fafc;
+}
+
+.serif-title {
+    font-family: var(--font-serif);
+}
+
+.serif-italic {
+    font-family: var(--font-serif);
+    font-style: italic;
+}
+
+.emoji-card {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.emoji-card:hover {
+    transform: translateY(-6px) scale(1.04);
+}
+
+.emoji-card.selected {
+    transform: translateY(-8px) scale(1.08);
+    border-color: var(--color-primary);
+    box-shadow: 0 10px 25px var(--accent-glow);
+}
+
+.emoji-card.selected .emoji-icon-wrapper {
+    box-shadow: 0 0 22px var(--color-primary), 0 8px 18px rgba(0, 0, 0, 0.18);
+    border-color: var(--color-primary);
+}
+
+.option-pill-btn {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), var(--primary-12));
+    border: 1.5px solid var(--primary-40);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+    transition: all 0.25s ease;
+}
+
+.dark .option-pill-btn {
+    background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+    border-color: var(--primary-40);
+    color: #ffffff;
+}
+
+.option-pill-btn:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 20px var(--accent-glow);
+    transform: translateY(-2px);
+}
+
+.option-pill-btn.selected-option {
+    background: linear-gradient(145deg, var(--primary-20), var(--primary-12));
+    border: 2px solid var(--color-primary);
+    box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.dark .option-pill-btn.selected-option {
+    background: linear-gradient(145deg, var(--primary-40), rgba(15, 23, 42, 0.92));
+}
+
+.option-pill-btn.selected-yes {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: #34d399;
+    color: #ffffff;
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.4);
+}
+
+.option-pill-btn.selected-no {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+    border-color: #fb7185;
+    color: #ffffff;
+    box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+}
+
+.scale-circle-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), var(--primary-12));
+    border: 1.5px solid var(--primary-40);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: #0f172a;
+    transition: all 0.25s ease;
+}
+
+.dark .scale-circle-btn {
+    background: linear-gradient(145deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.92));
+    border-color: var(--primary-40);
+    color: #ffffff;
+}
+
+.scale-circle-btn:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 6px 20px var(--accent-glow);
+    transform: translateY(-3px) scale(1.05);
+}
+
+.scale-circle-btn.selected-scale {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+    border-color: #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 22px var(--accent-glow), 0 6px 16px var(--accent-glow);
+    transform: translateY(-4px) scale(1.1);
+}
+
+.scale-line-track {
+    height: 2px;
+    background: linear-gradient(90deg, var(--primary-20) 0%, var(--color-primary) 50%, var(--primary-20) 100%);
+}
+
+.custom-textarea {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1.5px solid var(--primary-40);
+    transition: all 0.25s ease;
+}
+
+.dark .custom-textarea {
+    background: rgba(15, 23, 42, 0.6);
+    border-color: var(--primary-40);
+    color: #f8fafc;
+}
+
+.custom-textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 15px var(--accent-glow);
+    background: rgba(255, 255, 255, 0.95);
+    outline: none;
+}
+
+.dark .custom-textarea:focus {
+    background: rgba(15, 23, 42, 0.9);
+}
+
+.input-pill-container {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid var(--primary-55);
+    border-radius: 9999px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    transition: all 0.25s ease;
+}
+
+.dark .input-pill-container {
+    background: rgba(15, 23, 42, 0.65);
+    border-color: var(--primary-40);
+}
+
+.input-pill-container:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 15px var(--accent-glow);
+}
+
+.btn-dynamic {
+    background: linear-gradient(135deg, var(--color-secondary) 0%, #000000 100%);
+    border: 1px solid var(--color-primary);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 15px var(--accent-glow);
+    transition: all 0.25s ease;
+}
+
+.btn-dynamic:hover:not(:disabled) {
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55), 0 0 25px var(--color-primary);
+    transform: translateY(-2px);
+}
+
+.btn-prev {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1.5px solid var(--primary-55);
+    color: #1e293b;
+    transition: all 0.25s ease;
+}
+
+.dark .btn-prev {
+    background: rgba(30, 41, 59, 0.82);
+    color: #f8fafc;
+}
+
+.btn-prev:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 12px var(--accent-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}

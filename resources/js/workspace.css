@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+:root {
+    --gold-primary: #d4af37;
+    --gold-dark: #b8860b;
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: #f7f4ec;
+    color: #1e293b;
+    margin: 0;
+}
+
+.font-serif-title {
+    font-family: var(--font-serif);
+}
+
+.sidebar-luxe {
+    background: linear-gradient(180deg, #0b0e17 0%, #06080e 100%);
+    border-right: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.nav-item-active {
+    background: linear-gradient(90deg, rgba(212, 175, 55, 0.24) 0%, rgba(212, 175, 55, 0.05) 100%);
+    border-left: 3px solid #d4af37;
+    color: #ffffff;
+}
+
+.cream-dashboard-bg {
+    background: radial-gradient(circle at 50% 0%, #fffdf8 0%, #f7f3e8 100%);
+}
+
+.cream-card {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.04);
+    backdrop-filter: blur(10px);
+}
+
+.question-card-selected {
+    border: 2px solid #d4af37 !important;
+    background: rgba(254, 243, 199, 0.35) !important;
+    box-shadow: 0 4px 20px rgba(212, 175, 55, 0.16) !important;
+}
+
+.btn-gold-main {
+    background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(184, 134, 11, 0.3);
+    transition: all 0.2s ease;
+}
+
+.btn-gold-main:hover:not(:disabled) {
+    box-shadow: 0 6px 20px rgba(184, 134, 11, 0.45);
+    transform: translateY(-1px);
+}
+
+.btn-dark-gold {
+    background: linear-gradient(135deg, #101422 0%, #080b12 100%);
+    border: 1px solid #d4af37;
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.22);
+    transition: all 0.2s ease;
+}
+
+.btn-dark-gold:hover:not(:disabled) {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 15px rgba(212, 175, 55, 0.3);
+    transform: translateY(-1px);
+}
+
+.btn-cream-outline {
+    background: #ffffff;
+    border: 1.5px solid #d4af37;
+    color: #1e293b;
+    transition: all 0.2s ease;
+}
+
+.btn-cream-outline:hover:not(:disabled) {
+    background: #fefce8;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
