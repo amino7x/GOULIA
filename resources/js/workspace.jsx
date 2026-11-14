@@ -304,24 +304,24 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Tableau de bord</h1>
+                    <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Tableau de bord</h1>
                     <p className="text-xs text-gray-500 mt-0.5">Vue d'ensemble de la satisfaction de {establishment.name}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" onClick={refreshStats} disabled={loadingStats} className="btn-cream-outline px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                    <button type="button" onClick={refreshStats} disabled={loadingStats} className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                         {loadingStats ? 'Actualisation...' : '↻ Rafraîchir'}
                     </button>
                     <a
                         href={`/espace/donnees/etablissements/${establishment.id}/export`}
-                        className="btn-cream-outline px-4 py-2.5 rounded-full text-xs font-bold"
+                        className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold"
                         title="Télécharger l'historique complet en CSV"
                     >
                         ⬇ Export CSV global
                     </a>
-                    <button type="button" onClick={() => onNavigate('questions')} className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                    <button type="button" onClick={() => onNavigate('questions')} className="btn-gold-main px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                         + Gérer les questionnaires
                     </button>
                 </div>
@@ -329,10 +329,10 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
 
             {/* URGENT FEEDBACK ALERT CARD IF ANY */}
             {stats?.pending_critical?.length > 0 && (
-                <div className="rounded-2xl p-5 bg-linear-to-r from-rose-50 to-amber-50/50 border-2 border-rose-300 shadow-sm space-y-4">
+                <div className="rounded-xl p-4 bg-linear-to-r from-rose-50 to-amber-50/50 border-2 border-rose-300 shadow-xs space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                            <span className="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center text-sm font-bold shadow-sm animate-pulse">
+                            <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shadow-xs animate-pulse">
                                 🚨
                             </span>
                             <div>
@@ -343,21 +343,21 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                         <button
                             type="button"
                             onClick={() => onNavigate('responses')}
-                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold text-rose-900 border-rose-300 hover:bg-rose-100 cursor-pointer self-start sm:self-auto"
+                            className="btn-cream-outline px-3 py-1 rounded-full text-xs font-bold text-rose-900 border-rose-300 hover:bg-rose-100 cursor-pointer self-start sm:self-auto"
                         >
                             Voir tous les avis →
                         </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                         {stats.pending_critical.map(item => (
-                            <div key={item.id} className="bg-white rounded-xl p-3.5 border border-rose-200/80 shadow-xs space-y-2.5 text-xs">
+                            <div key={item.id} className="bg-white rounded-xl p-3 border border-rose-200/80 shadow-2xs space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
                                     <span className="font-bold text-slate-900 truncate">{item.author}</span>
                                     <span className="text-[10px] text-gray-500">{item.date}</span>
                                 </div>
                                 {item.comment && (
-                                    <p className="text-slate-700 italic text-[11px] bg-rose-50/60 p-2 rounded-lg line-clamp-2">
+                                    <p className="text-slate-700 italic text-[11px] bg-rose-50/60 p-1.5 rounded-lg line-clamp-2">
                                         « {item.comment} »
                                     </p>
                                 )}
@@ -383,14 +383,14 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                                     <button
                                         type="button"
                                         onClick={() => handleFastStatus(item.id, 'contacted')}
-                                        className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] hover:bg-amber-200 cursor-pointer ml-auto"
+                                        className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] hover:bg-amber-200 cursor-pointer ml-auto"
                                     >
                                         Contacté
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => handleFastStatus(item.id, 'resolved')}
-                                        className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px] hover:bg-emerald-200 cursor-pointer"
+                                        className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px] hover:bg-emerald-200 cursor-pointer"
                                     >
                                         ✓ Résolu
                                     </button>
@@ -401,37 +401,37 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                 </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="cream-card rounded-2xl p-5">
-                    <p className="text-xs font-semibold text-gray-500">Réponses collectées</p>
-                    <p className="font-serif-title text-3xl font-bold text-slate-900 mt-2">{stats?.total_submissions ?? '—'}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="cream-card rounded-xl p-3.5 sm:p-4">
+                    <p className="text-[11px] font-semibold text-gray-500">Réponses collectées</p>
+                    <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">{stats?.total_submissions ?? '—'}</p>
                 </div>
-                <div className="cream-card rounded-2xl p-5">
-                    <p className="text-xs font-semibold text-gray-500">Satisfaction moyenne / 5</p>
-                    <p className="font-serif-title text-3xl font-bold text-amber-600 mt-2">{stats?.avg_5 != null ? `${stats.avg_5} / 5` : '—'}</p>
+                <div className="cream-card rounded-xl p-3.5 sm:p-4">
+                    <p className="text-[11px] font-semibold text-gray-500">Satisfaction moyenne / 5</p>
+                    <p className="font-serif-title text-2xl font-bold text-amber-600 mt-1">{stats?.avg_5 != null ? `${stats.avg_5} / 5` : '—'}</p>
                 </div>
-                <div className="cream-card rounded-2xl p-5">
-                    <p className="text-xs font-semibold text-gray-500">Note moyenne / 10</p>
-                    <p className="font-serif-title text-3xl font-bold text-slate-900 mt-2">{stats?.avg_10 != null ? `${stats.avg_10} / 10` : '—'}</p>
+                <div className="cream-card rounded-xl p-3.5 sm:p-4">
+                    <p className="text-[11px] font-semibold text-gray-500">Note moyenne / 10</p>
+                    <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">{stats?.avg_10 != null ? `${stats.avg_10} / 10` : '—'}</p>
                 </div>
-                <div className="cream-card rounded-2xl p-5">
-                    <p className="text-xs font-semibold text-gray-500">Taux de recommandation</p>
-                    <p className="font-serif-title text-3xl font-bold text-emerald-600 mt-2">{stats?.recommend_rate != null ? `${stats.recommend_rate}%` : '—'}</p>
+                <div className="cream-card rounded-xl p-3.5 sm:p-4">
+                    <p className="text-[11px] font-semibold text-gray-500">Taux de recommandation</p>
+                    <p className="font-serif-title text-2xl font-bold text-emerald-600 mt-1">{stats?.recommend_rate != null ? `${stats.recommend_rate}%` : '—'}</p>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-6 cream-card rounded-2xl p-6 space-y-4">
-                    <h2 className="font-serif-title text-lg font-bold text-slate-900">Questionnaires ({questionnaires.length})</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-6 cream-card rounded-xl p-4 sm:p-5 space-y-3">
+                    <h2 className="font-serif-title text-base font-bold text-slate-900">Questionnaires ({questionnaires.length})</h2>
                     {questionnaires.length === 0 ? (
                         <p className="text-xs text-gray-500">Aucun questionnaire pour le moment.</p>
                     ) : (
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                             {questionnaires.map(q => (
-                                <div key={q.id} className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-200/70">
-                                    <div className="min-w-0 pr-3">
+                                <div key={q.id} className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-amber-200/70">
+                                    <div className="min-w-0 pr-2">
                                         <p className="text-xs font-bold text-slate-900 truncate">{q.draft_title ?? q.title}</p>
-                                        <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_LABELS[q.status]?.cls ?? ''}`}>
+                                        <span className={`inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_LABELS[q.status]?.cls ?? ''}`}>
                                             {STATUS_LABELS[q.status]?.label ?? q.status}
                                         </span>
                                     </div>
@@ -440,7 +440,7 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                                             <button
                                                 type="button"
                                                 onClick={() => { onSelectQuestionnaire(q.id); onNavigate('channels', q.id); }}
-                                                className="btn-cream-outline px-2.5 py-1.5 rounded-full text-[11px] font-bold cursor-pointer"
+                                                className="btn-cream-outline px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer"
                                             >
                                                 📲 Partager
                                             </button>
@@ -448,14 +448,14 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                                         <button
                                             type="button"
                                             onClick={() => { onSelectQuestionnaire(q.id); onNavigate('responses', q.id); }}
-                                            className="btn-cream-outline px-2.5 py-1.5 rounded-full text-[11px] font-bold cursor-pointer"
+                                            className="btn-cream-outline px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer"
                                         >
                                             💬 Avis
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => { onSelectQuestionnaire(q.id); onNavigate('questions', q.id); }}
-                                            className="btn-gold-main px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer"
+                                            className="btn-gold-main px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer"
                                         >
                                             Ouvrir
                                         </button>
@@ -466,15 +466,15 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                     )}
                 </div>
 
-                <div className="lg:col-span-6 cream-card rounded-2xl p-6 space-y-4">
-                    <h2 className="font-serif-title text-lg font-bold text-slate-900">Derniers commentaires</h2>
+                <div className="lg:col-span-6 cream-card rounded-xl p-4 sm:p-5 space-y-3">
+                    <h2 className="font-serif-title text-base font-bold text-slate-900">Derniers commentaires</h2>
                     {!stats?.recent_comments?.length ? (
                         <p className="text-xs text-gray-500">Aucun commentaire enregistré pour le moment.</p>
                     ) : (
-                        <div className="space-y-3">
+                        <div className="space-y-2">
                             {stats.recent_comments.slice(0, 5).map(c => (
-                                <div key={c.id} className="p-3 rounded-xl bg-amber-50/40 border border-amber-200/60">
-                                    <div className="flex items-center justify-between text-[11px] text-gray-500 mb-1">
+                                <div key={c.id} className="p-2.5 rounded-lg bg-amber-50/40 border border-amber-200/60">
+                                    <div className="flex items-center justify-between text-[11px] text-gray-500 mb-0.5">
                                         <span className="font-bold text-slate-800">{c.author}</span>
                                         <span>{c.date}</span>
                                     </div>
@@ -518,34 +518,34 @@ function AddQuestionWizard({ onAdd, onCancel }) {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Ajouter une question</h1>
+                    <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Ajouter une question</h1>
                     <p className="text-xs text-gray-500 mt-0.5">Créez une question personnalisée avec aperçu en direct</p>
                 </div>
-                <button type="button" onClick={onCancel} className="btn-cream-outline px-5 py-2 rounded-full text-xs font-bold cursor-pointer">
+                <button type="button" onClick={onCancel} className="btn-cream-outline px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                     ‹ Retour à la liste
                 </button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 {/* Col 1: Type selector */}
-                <div className="lg:col-span-4 cream-card rounded-2xl p-5 space-y-3">
-                    <h3 className="font-serif-title text-base font-bold text-slate-900">Choisir un type</h3>
-                    <div className="space-y-2">
+                <div className="lg:col-span-4 cream-card rounded-xl p-4 space-y-2.5">
+                    <h3 className="font-serif-title text-sm font-bold text-slate-900">Choisir un type</h3>
+                    <div className="space-y-1.5">
                         {Object.entries(QUESTION_TYPES).map(([key, meta]) => (
                             <button
                                 key={key}
                                 type="button"
                                 onClick={() => setType(key)}
-                                className={`w-full text-left rounded-xl p-3 flex items-start justify-between border transition-all cursor-pointer ${
+                                className={`w-full text-left rounded-xl p-2.5 flex items-start justify-between border transition-all cursor-pointer ${
                                     type === key
-                                        ? 'border-2 border-amber-500 bg-amber-50/60 shadow-sm'
+                                        ? 'border-2 border-amber-500 bg-amber-50/60 shadow-xs'
                                         : 'border-amber-200/50 bg-white hover:border-amber-400'
                                 }`}
                             >
-                                <div className="flex items-start gap-2.5">
+                                <div className="flex items-start gap-2">
                                     <span>{meta.icon}</span>
                                     <div>
                                         <p className="text-xs font-bold text-slate-900">{meta.label}</p>
@@ -557,12 +557,12 @@ function AddQuestionWizard({ onAdd, onCancel }) {
                         ))}
                     </div>
 
-                    <div className="pt-3 border-t border-amber-900/10">
-                        <label className="block text-xs font-bold text-slate-900 mb-1.5">✨ Modèles prêts à l'emploi</label>
+                    <div className="pt-2.5 border-t border-amber-900/10">
+                        <label className="block text-xs font-bold text-slate-900 mb-1">✨ Modèles prêts à l'emploi</label>
                         <select
                             defaultValue=""
                             onChange={e => applyTemplate(e.target.value)}
-                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-semibold"
                         >
                             <option value="">Sélectionner un modèle...</option>
                             <option value="accueil">Qualité de l'accueil</option>
@@ -575,37 +575,37 @@ function AddQuestionWizard({ onAdd, onCancel }) {
                 </div>
 
                 {/* Col 2: Config */}
-                <div className="lg:col-span-5 cream-card rounded-2xl p-5 space-y-4">
-                    <h3 className="font-serif-title text-base font-bold text-slate-900">Configurer votre question</h3>
+                <div className="lg:col-span-5 cream-card rounded-xl p-4 space-y-3">
+                    <h3 className="font-serif-title text-sm font-bold text-slate-900">Configurer votre question</h3>
                     <div>
-                        <label className="block text-xs font-bold text-slate-800 mb-1.5">Question *</label>
+                        <label className="block text-xs font-bold text-slate-800 mb-1">Question *</label>
                         <input
                             type="text"
                             maxLength={200}
                             value={title}
                             onChange={e => setTitle(e.target.value)}
-                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-amber-500"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
                         />
-                        <p className="text-right text-[10px] text-gray-400 mt-1">{title.length} / 200</p>
+                        <p className="text-right text-[10px] text-gray-400 mt-0.5">{title.length} / 200</p>
                     </div>
 
                     {type === 'multiple' && (
-                        <div className="space-y-2">
+                        <div className="space-y-1.5">
                             <label className="block text-xs font-bold text-slate-800">Options (2 à 15)</label>
                             {choices.map((c, idx) => (
-                                <div key={idx} className="flex items-center gap-2">
+                                <div key={idx} className="flex items-center gap-1.5">
                                     <input
                                         type="text"
                                         maxLength={120}
                                         value={c}
                                         onChange={e => setChoices(choices.map((item, i) => (i === idx ? e.target.value : item)))}
-                                        className="flex-1 bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs"
+                                        className="flex-1 bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-xs"
                                     />
                                     {choices.length > 2 && (
                                         <button
                                             type="button"
                                             onClick={() => setChoices(choices.filter((_, i) => i !== idx))}
-                                            className="text-rose-500 text-xs font-bold px-2 cursor-pointer"
+                                            className="text-rose-500 text-xs font-bold px-1.5 cursor-pointer"
                                         >
                                             ✕
                                         </button>
@@ -624,7 +624,7 @@ function AddQuestionWizard({ onAdd, onCancel }) {
                         </div>
                     )}
 
-                    <div className="pt-3 border-t border-amber-900/10 space-y-3 text-xs">
+                    <div className="pt-2.5 border-t border-amber-900/10 space-y-2 text-xs">
                         <label className="flex items-center justify-between cursor-pointer">
                             <span className="font-semibold text-slate-800">Question obligatoire</span>
                             <input type="checkbox" checked={required} onChange={e => setRequired(e.target.checked)} className="accent-amber-600 w-4 h-4" />
@@ -639,27 +639,27 @@ function AddQuestionWizard({ onAdd, onCancel }) {
                 </div>
 
                 {/* Col 3: Live preview */}
-                <div className="lg:col-span-3 space-y-3">
+                <div className="lg:col-span-3 space-y-2.5">
                     <p className="text-xs font-bold text-slate-900">👁️ Aperçu</p>
-                    <div className="bg-linear-to-b from-amber-50 to-amber-100/40 border border-amber-200 rounded-2xl p-5 text-center space-y-4">
-                        <h4 className="font-serif-title text-sm font-bold text-slate-900">{title || 'Votre question ici...'}</h4>
-                        {type === 'stars' && <div className="text-amber-500 text-xl tracking-widest">★★★★★</div>}
-                        {type === 'emoji' && <div className="text-xl space-x-1.5">😢 😕 🙂 😊 🤩</div>}
+                    <div className="bg-linear-to-b from-amber-50 to-amber-100/40 border border-amber-200 rounded-xl p-4 text-center space-y-3">
+                        <h4 className="font-serif-title text-xs font-bold text-slate-900">{title || 'Votre question ici...'}</h4>
+                        {type === 'stars' && <div className="text-amber-500 text-lg tracking-widest">★★★★★</div>}
+                        {type === 'emoji' && <div className="text-lg space-x-1">😢 😕 🙂 😊 🤩</div>}
                         {type === 'boolean' && (
                             <div className="flex justify-center gap-2 text-xs font-bold">
-                                <span className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white">👍 Oui</span>
-                                <span className="px-3 py-1.5 rounded-xl bg-rose-500 text-white">👎 Non</span>
+                                <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white">👍 Oui</span>
+                                <span className="px-2.5 py-1 rounded-lg bg-rose-500 text-white">👎 Non</span>
                             </div>
                         )}
                         {type === 'multiple' && (
-                            <div className="space-y-1.5 text-left text-[11px]">
+                            <div className="space-y-1 text-left text-[11px]">
                                 {choices.map((c, i) => (
-                                    <div key={i} className="bg-white border border-amber-200 px-2.5 py-1.5 rounded-lg">☐ {c}</div>
+                                    <div key={i} className="bg-white border border-amber-200 px-2 py-1 rounded-md">☐ {c}</div>
                                 ))}
                             </div>
                         )}
                         {type === 'text' && (
-                            <div className="bg-white border border-amber-200 rounded-xl p-2.5 text-left text-[10px] text-gray-400 italic">
+                            <div className="bg-white border border-amber-200 rounded-lg p-2 text-left text-[10px] text-gray-400 italic">
                                 Écrivez votre commentaire ici...
                             </div>
                         )}
@@ -672,7 +672,7 @@ function AddQuestionWizard({ onAdd, onCancel }) {
                         )}
                     </div>
 
-                    <button type="button" onClick={submit} className="w-full btn-dark-gold py-3 rounded-full text-xs font-bold cursor-pointer">
+                    <button type="button" onClick={submit} className="w-full btn-dark-gold py-2.5 rounded-full text-xs font-bold cursor-pointer">
                         Ajouter au questionnaire ›
                     </button>
                 </div>
@@ -830,16 +830,16 @@ function QuestionBuilder({
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-lg shadow-md border border-amber-500/30">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center text-base shadow-sm border border-amber-500/30">
                         📋
                     </div>
                     <div>
-                        <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Gestion du Questionnaire</h1>
-                        <p className="text-xs text-gray-500">Créez et personnalisez les questions de votre enquête</p>
+                        <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Gestion du Questionnaire</h1>
+                        <p className="text-[11px] text-gray-500">Créez et personnalisez les questions de votre enquête</p>
                     </div>
                 </div>
                 {detail && (
@@ -848,7 +848,7 @@ function QuestionBuilder({
                             href={`/espace/donnees/questionnaires/${detail.id}/apercu`}
                             target="_blank"
                             rel="noreferrer"
-                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"
+                            className="btn-cream-outline px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"
                         >
                             <span>👁️ Aperçu</span>
                             <span>↗</span>
@@ -859,7 +859,7 @@ function QuestionBuilder({
                                     type="button"
                                     onClick={saveDraft}
                                     disabled={busy}
-                                    className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    className="btn-cream-outline px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                                     title="Enregistrer le brouillon"
                                 >
                                     💾 Sauvegarder
@@ -868,7 +868,7 @@ function QuestionBuilder({
                                     type="button"
                                     onClick={() => changeStatus('published')}
                                     disabled={busy}
-                                    className="btn-gold-main px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    className="btn-gold-main px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                                     title="Publier les questions"
                                 >
                                     ✓ Publier
@@ -877,7 +877,7 @@ function QuestionBuilder({
                                     type="button"
                                     onClick={duplicateCurrent}
                                     disabled={busy}
-                                    className="btn-cream-outline px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    className="btn-cream-outline px-2.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                                     title="Dupliquer"
                                 >
                                     Dupliquer
@@ -888,42 +888,14 @@ function QuestionBuilder({
                 )}
             </div>
 
-            {/* Clickable 4-step workflow stepper */}
-            <div className="cream-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                {[
-                    ...(isOwner ? [{ id: 'design', step: '1', label: 'Design & Marque' }] : []),
-                    { id: 'questions', step: isOwner ? '2' : '1', label: 'Questions' },
-                    { id: 'channels', step: isOwner ? '3' : '2', label: 'Diffusion & QR' },
-                    { id: 'responses', step: isOwner ? '4' : '3', label: 'Avis & Stats' },
-                ].map(item => (
-                    <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onNavigate?.(item.id, selectedId)}
-                        className={`flex-1 min-w-30 flex items-center justify-center gap-2 px-3 py-2 rounded-xl font-bold transition-all cursor-pointer ${
-                            item.id === 'questions'
-                                ? 'bg-slate-900 text-amber-300 shadow-sm'
-                                : 'bg-white/70 text-slate-700 hover:bg-amber-50 border border-amber-200/60'
-                        }`}
-                    >
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                            item.id === 'questions' ? 'bg-amber-400 text-slate-900' : 'bg-amber-100 text-amber-800'
-                        }`}>
-                            {item.step}
-                        </span>
-                        <span>{item.label}</span>
-                    </button>
-                ))}
-            </div>
-
-            {/* Questionnaire selector + creation */}
-            <div className="cream-card rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3 flex-wrap">
-                    <label className="text-xs font-bold text-slate-800">Questionnaire :</label>
+            {/* Compact Toolbar: Selector + Title + Creation */}
+            <div className="cream-card rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2.5 flex-wrap flex-1">
+                    <span className="font-bold text-slate-800 shrink-0">Questionnaire :</span>
                     <select
                         value={selectedId ?? ''}
                         onChange={e => onSelectId(Number(e.target.value) || null)}
-                        className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold min-w-55"
+                        className="bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-xs font-semibold"
                     >
                         {questionnaires.length === 0 && <option value="">Aucun questionnaire</option>}
                         {questionnaires.map(q => (
@@ -933,23 +905,36 @@ function QuestionBuilder({
                         ))}
                     </select>
                     {detail && (
-                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${STATUS_LABELS[detail.status]?.cls ?? ''}`}>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_LABELS[detail.status]?.cls ?? ''}`}>
                             {STATUS_LABELS[detail.status]?.label ?? detail.status}
                         </span>
+                    )}
+                    {detail && (
+                        <div className="flex items-center gap-1.5 flex-1 min-w-50">
+                            <span className="font-bold text-slate-700 shrink-0">Titre :</span>
+                            <input
+                                type="text"
+                                value={title}
+                                disabled={!canWrite}
+                                maxLength={160}
+                                onChange={e => setTitle(e.target.value)}
+                                className="flex-1 bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-xs font-semibold"
+                            />
+                        </div>
                     )}
                 </div>
 
                 {canWrite && (
-                    <form onSubmit={createQuestionnaire} className="flex items-center gap-2">
+                    <form onSubmit={createQuestionnaire} className="flex items-center gap-1.5 shrink-0">
                         <input
                             type="text"
                             value={newTitle}
                             onChange={e => setNewTitle(e.target.value)}
                             placeholder="Nouveau questionnaire..."
                             maxLength={160}
-                            className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs w-48"
+                            className="bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-xs w-40"
                         />
-                        <button type="submit" disabled={busy} className="btn-gold-main px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
+                        <button type="submit" disabled={busy} className="btn-gold-main px-3 py-1 rounded-full text-xs font-bold cursor-pointer">
                             + Créer
                         </button>
                     </form>
@@ -958,39 +943,26 @@ function QuestionBuilder({
 
             {detail && (
                 <>
-                    {/* Questionnaire Title */}
-                    <div className="cream-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-                        <label className="text-xs font-bold text-slate-800 shrink-0">Titre du questionnaire :</label>
-                        <input
-                            type="text"
-                            value={title}
-                            disabled={!canWrite}
-                            maxLength={160}
-                            onChange={e => setTitle(e.target.value)}
-                            className="flex-1 bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs font-semibold"
-                        />
-                    </div>
-
                     {/* 2-Column Workspace */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         {/* Left: Questions list */}
-                        <div className="lg:col-span-5 space-y-3">
+                        <div className="lg:col-span-5 space-y-2.5">
                             <div className="flex items-center justify-between">
-                                <h3 className="font-serif-title text-base font-bold text-slate-900">
+                                <h3 className="font-serif-title text-sm font-bold text-slate-900">
                                     Liste des questions ({questions.length})
                                 </h3>
                                 {canWrite && (
                                     <button
                                         type="button"
                                         onClick={() => setWizardOpen(true)}
-                                        className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                        className="btn-cream-outline px-3 py-1 rounded-full text-xs font-bold cursor-pointer"
                                     >
                                         + Ajouter une question
                                     </button>
                                 )}
                             </div>
 
-                            <div className="space-y-2.5">
+                            <div className="space-y-2">
                                 {questions.map((q, index) => {
                                     const meta = QUESTION_TYPES[q.type] ?? QUESTION_TYPES.text;
                                     const isSelected = q.id === activeQId;
@@ -998,15 +970,15 @@ function QuestionBuilder({
                                         <div
                                             key={q.id}
                                             onClick={() => setActiveQId(q.id)}
-                                            className={`cream-card rounded-xl p-3 flex items-center justify-between cursor-pointer transition-all ${
+                                            className={`cream-card rounded-xl p-2.5 flex items-center justify-between cursor-pointer transition-all ${
                                                 isSelected ? 'question-card-selected' : 'hover:border-amber-300'
                                             }`}
                                         >
-                                            <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                                                <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-900 font-bold text-xs flex items-center justify-center shrink-0">
+                                            <div className="flex items-center gap-2 min-w-0 pr-2">
+                                                <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] flex items-center justify-center shrink-0">
                                                     {index + 1}
                                                 </span>
-                                                <span className="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-xs shrink-0">
+                                                <span className="w-6 h-6 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-xs shrink-0">
                                                     {meta.icon}
                                                 </span>
                                                 <p className="text-xs font-bold text-slate-800 truncate">{q.title || 'Sans titre'}</p>
@@ -1021,7 +993,7 @@ function QuestionBuilder({
                                                             type="button"
                                                             onClick={e => { e.stopPropagation(); duplicateQuestion(q); }}
                                                             title="Dupliquer"
-                                                            className="p-1 text-gray-400 hover:text-amber-600 cursor-pointer"
+                                                            className="p-1 text-gray-400 hover:text-amber-600 cursor-pointer text-xs"
                                                         >
                                                             ❐
                                                         </button>
@@ -1029,7 +1001,7 @@ function QuestionBuilder({
                                                             type="button"
                                                             onClick={e => { e.stopPropagation(); deleteQuestion(q.id); }}
                                                             title="Supprimer"
-                                                            className="p-1 text-gray-400 hover:text-rose-600 cursor-pointer"
+                                                            className="p-1 text-gray-400 hover:text-rose-600 cursor-pointer text-xs"
                                                         >
                                                             🗑
                                                         </button>
@@ -1043,15 +1015,15 @@ function QuestionBuilder({
                         </div>
 
                         {/* Right: Question editor */}
-                        <div className="lg:col-span-7 cream-card rounded-2xl p-6">
+                        <div className="lg:col-span-7 cream-card rounded-xl p-4 sm:p-5">
                             {activeQuestion ? (
-                                <div className="space-y-5">
-                                    <div className="border-b border-amber-900/10 pb-3 flex items-center justify-between">
-                                        <h3 className="font-serif-title text-xl font-bold text-slate-900">✎ Modifier la question</h3>
+                                <div className="space-y-3.5">
+                                    <div className="border-b border-amber-900/10 pb-2.5 flex items-center justify-between">
+                                        <h3 className="font-serif-title text-base font-bold text-slate-900">✎ Modifier la question</h3>
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-800 mb-1.5">Type de question *</label>
+                                        <label className="block text-xs font-bold text-slate-800 mb-1">Type de question *</label>
                                         <select
                                             disabled={!canWrite}
                                             value={activeQuestion.type}
@@ -1062,7 +1034,7 @@ function QuestionBuilder({
                                                     choices: nextType === 'multiple' ? (activeQuestion.choices ?? ['Option 1', 'Option 2']) : undefined,
                                                 });
                                             }}
-                                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+                                            className="w-full bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs font-semibold"
                                         >
                                             {Object.entries(QUESTION_TYPES).map(([k, m]) => (
                                                 <option key={k} value={k}>{m.icon} {m.label}</option>
@@ -1071,20 +1043,20 @@ function QuestionBuilder({
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-800 mb-1.5">Question *</label>
+                                        <label className="block text-xs font-bold text-slate-800 mb-1">Question *</label>
                                         <input
                                             type="text"
                                             disabled={!canWrite}
                                             maxLength={200}
                                             value={activeQuestion.title}
                                             onChange={e => updateQuestion(activeQuestion.id, { title: e.target.value })}
-                                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs"
+                                            className="w-full bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs"
                                         />
-                                        <p className="text-right text-[10px] text-gray-400 mt-1">{activeQuestion.title.length} / 200</p>
+                                        <p className="text-right text-[10px] text-gray-400 mt-0.5">{activeQuestion.title.length} / 200</p>
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-bold text-slate-800 mb-1.5">Description (optionnelle)</label>
+                                        <label className="block text-xs font-bold text-slate-800 mb-1">Description (optionnelle)</label>
                                         <textarea
                                             rows={2}
                                             disabled={!canWrite}
@@ -1092,12 +1064,12 @@ function QuestionBuilder({
                                             value={activeQuestion.description ?? ''}
                                             onChange={e => updateQuestion(activeQuestion.id, { description: e.target.value })}
                                             placeholder="Ajoutez une description si nécessaire..."
-                                            className="w-full bg-white border border-amber-200 rounded-xl p-3 text-xs resize-none"
+                                            className="w-full bg-white border border-amber-200 rounded-lg p-2.5 text-xs resize-none"
                                         />
                                     </div>
 
                                     {activeQuestion.type === 'multiple' && (
-                                        <div className="space-y-2">
+                                        <div className="space-y-1.5">
                                             <label className="block text-xs font-bold text-slate-800">Choix proposés</label>
                                             {(activeQuestion.choices ?? []).map((c, idx) => (
                                                 <div key={idx} className="flex items-center gap-2">
@@ -1110,7 +1082,7 @@ function QuestionBuilder({
                                                             const next = activeQuestion.choices.map((item, i) => (i === idx ? e.target.value : item));
                                                             updateQuestion(activeQuestion.id, { choices: next });
                                                         }}
-                                                        className="flex-1 bg-white border border-amber-200 rounded-lg px-3 py-1.5 text-xs"
+                                                        className="flex-1 bg-white border border-amber-200 rounded-lg px-2.5 py-1 text-xs"
                                                     />
                                                     {canWrite && activeQuestion.choices.length > 2 && (
                                                         <button
@@ -1135,8 +1107,7 @@ function QuestionBuilder({
                                         </div>
                                     )}
 
-                                    <div className="pt-3 border-t border-amber-900/10 space-y-3 text-xs">
-                                        <h4 className="font-bold text-slate-800">Options avancées</h4>
+                                    <div className="pt-2.5 border-t border-amber-900/10 space-y-2 text-xs">
                                         <label className="flex items-center justify-between cursor-pointer">
                                             <span className="text-gray-700">Question obligatoire</span>
                                             <input
@@ -1169,24 +1140,24 @@ function QuestionBuilder({
 
                     {/* Footer Actions */}
                     {canWrite && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-amber-900/10">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-amber-900/10">
                             <div className="flex items-center gap-2">
                                 {detail.status === 'published' && (
-                                    <button type="button" onClick={() => changeStatus('suspended')} disabled={busy} className="btn-cream-outline px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                                    <button type="button" onClick={() => changeStatus('suspended')} disabled={busy} className="btn-cream-outline px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
                                         Suspendre
                                     </button>
                                 )}
                                 {detail.status !== 'archived' && (
-                                    <button type="button" onClick={() => changeStatus('archived')} disabled={busy} className="btn-cream-outline px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                                    <button type="button" onClick={() => changeStatus('archived')} disabled={busy} className="btn-cream-outline px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
                                         Archiver
                                     </button>
                                 )}
                             </div>
-                            <div className="flex items-center gap-3">
-                                <button type="button" onClick={saveDraft} disabled={busy} className="btn-cream-outline px-6 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                            <div className="flex items-center gap-2.5">
+                                <button type="button" onClick={saveDraft} disabled={busy} className="btn-cream-outline px-5 py-2 rounded-full text-xs font-bold cursor-pointer">
                                     💾 Enregistrer comme brouillon
                                 </button>
-                                <button type="button" onClick={() => changeStatus('published')} disabled={busy} className="btn-gold-main px-7 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                                <button type="button" onClick={() => changeStatus('published')} disabled={busy} className="btn-gold-main px-6 py-2 rounded-full text-xs font-bold cursor-pointer">
                                     ✓ Publier le questionnaire
                                 </button>
                             </div>
@@ -1315,23 +1286,23 @@ function DesignSettings({ establishment, onSaved, onToast }) {
     if (!form) return <p className="text-xs text-gray-500">Chargement...</p>;
 
     return (
-        <div className="space-y-6 max-w-4xl">
+        <div className="space-y-4 max-w-4xl">
             <div>
-                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Personnaliser le design</h1>
+                <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Personnaliser le design</h1>
                 <p className="text-xs text-gray-500">Logo, couleurs automatiques, thème et collecte des coordonnées</p>
             </div>
 
-            <div className="cream-card rounded-2xl p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-amber-900/10">
-                    <div className="space-y-2">
+            <div className="cream-card rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-amber-900/10">
+                    <div className="space-y-1.5">
                         <h3 className="text-sm font-bold text-slate-900">Logo &amp; Marque blanche</h3>
                         <p className="text-xs text-gray-500">PNG, JPG ou WebP (max 2 Mo). Les couleurs du logo sont extraites et adaptées au fond du questionnaire.</p>
                         {swatches.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <span className="text-[11px] font-semibold text-gray-500">Couleurs détectées :</span>
                                 {swatches.map(hex => (
                                     <div key={hex} className="flex items-center gap-1 bg-white border border-amber-200 rounded-full pl-1 pr-2 py-0.5 text-[10px] font-mono">
-                                        <span className="w-4 h-4 rounded-full border border-black/10" style={{ backgroundColor: hex }} />
+                                        <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: hex }} />
                                         <button
                                             type="button"
                                             onClick={() => setForm(prev => ({ ...prev, primary: hex }))}
@@ -1363,11 +1334,11 @@ function DesignSettings({ establishment, onSaved, onToast }) {
                             </button>
                         )}
                     </div>
-                    <label className="border-2 border-dashed border-amber-400/70 rounded-2xl px-6 py-4 bg-amber-50/40 hover:bg-amber-50 cursor-pointer text-center min-w-55">
+                    <label className="border-2 border-dashed border-amber-400/70 rounded-xl px-4 py-3 bg-amber-50/40 hover:bg-amber-50 cursor-pointer text-center min-w-48 shrink-0">
                         {form.logo_url ? (
-                            <img src={form.logo_url} alt="Logo" className="h-12 mx-auto object-contain mb-1" />
+                            <img src={form.logo_url} alt="Logo" className="h-10 mx-auto object-contain mb-1" />
                         ) : (
-                            <div className="text-amber-600 text-xl mb-1">☁️</div>
+                            <div className="text-amber-600 text-lg mb-1">☁️</div>
                         )}
                         <span className="text-xs font-bold text-slate-800 block">Télécharger un logo</span>
                         <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogoChange} className="hidden" />
@@ -1376,7 +1347,7 @@ function DesignSettings({ establishment, onSaved, onToast }) {
 
                 {/* Live White-Label Background Preview */}
                 <div
-                    className="rounded-2xl p-6 transition-all"
+                    className="rounded-xl p-4 transition-all"
                     style={{
                         background: form.theme === 'dark'
                             ? `radial-gradient(circle at 20% 20%, ${form.primary}33, transparent 50%), linear-gradient(145deg, ${form.secondary}, #020617)`
@@ -1384,24 +1355,24 @@ function DesignSettings({ establishment, onSaved, onToast }) {
                     }}
                 >
                     <div
-                        className="rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 backdrop-blur-md"
+                        className="rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 backdrop-blur-md"
                         style={{
                             background: form.theme === 'dark' ? `${form.secondary}e6` : 'rgba(255, 255, 255, 0.94)',
                             border: `2px solid ${form.primary}`,
-                            boxShadow: `0 12px 30px ${form.primary}33`,
+                            boxShadow: `0 8px 24px ${form.primary}33`,
                             color: form.theme === 'dark' ? '#f8fafc' : '#0f172a',
                         }}
                     >
                         <div className="flex items-center gap-3">
-                            {form.logo_url && <img src={form.logo_url} alt="" className="h-10 max-w-30 object-contain" />}
+                            {form.logo_url && <img src={form.logo_url} alt="" className="h-9 max-w-30 object-contain" />}
                             <div>
                                 <p className="text-[10px] uppercase tracking-wider font-bold opacity-70">Aperçu Marque Blanche</p>
-                                <p className="font-serif-title text-base font-bold">{form.name}</p>
-                                <p className="text-xs opacity-80">{form.tagline}</p>
+                                <p className="font-serif-title text-sm font-bold">{form.name}</p>
+                                <p className="text-[11px] opacity-80">{form.tagline}</p>
                             </div>
                         </div>
                         <span
-                            className="px-4 py-2 rounded-full text-xs font-bold text-white shadow-md"
+                            className="px-3.5 py-1.5 rounded-full text-xs font-bold text-white shadow-xs"
                             style={{
                                 background: `linear-gradient(135deg, ${form.secondary}, #000000)`,
                                 border: `1px solid ${form.primary}`,
@@ -1412,63 +1383,63 @@ function DesignSettings({ establishment, onSaved, onToast }) {
                     </div>
                 </div>
 
-                <form onSubmit={submit} className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <form onSubmit={submit} className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Nom de l'établissement</label>
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Nom de l'établissement</label>
                             <input
                                 type="text"
                                 required
                                 maxLength={160}
                                 value={form.name}
                                 onChange={e => setForm({ ...form, name: e.target.value })}
-                                className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs"
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Slogan d'en-tête</label>
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Slogan d'en-tête</label>
                             <input
                                 type="text"
                                 maxLength={120}
                                 value={form.tagline}
                                 onChange={e => setForm({ ...form, tagline: e.target.value })}
-                                className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs"
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Couleur principale (Or / Accent)</label>
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Couleur principale (Or / Accent)</label>
                             <div className="flex items-center gap-2">
-                                <input type="color" value={form.primary} onChange={e => setForm({ ...form, primary: e.target.value })} className="w-10 h-10 rounded-lg border border-amber-200 cursor-pointer" />
-                                <input type="text" value={form.primary} onChange={e => setForm({ ...form, primary: e.target.value })} className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-mono" />
+                                <input type="color" value={form.primary} onChange={e => setForm({ ...form, primary: e.target.value })} className="w-9 h-9 rounded-lg border border-amber-200 cursor-pointer" />
+                                <input type="text" value={form.primary} onChange={e => setForm({ ...form, primary: e.target.value })} className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-mono" />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Couleur secondaire</label>
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Couleur secondaire</label>
                             <div className="flex items-center gap-2">
-                                <input type="color" value={form.secondary} onChange={e => setForm({ ...form, secondary: e.target.value })} className="w-10 h-10 rounded-lg border border-amber-200 cursor-pointer" />
-                                <input type="text" value={form.secondary} onChange={e => setForm({ ...form, secondary: e.target.value })} className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-mono" />
+                                <input type="color" value={form.secondary} onChange={e => setForm({ ...form, secondary: e.target.value })} className="w-9 h-9 rounded-lg border border-amber-200 cursor-pointer" />
+                                <input type="text" value={form.secondary} onChange={e => setForm({ ...form, secondary: e.target.value })} className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-mono" />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Thème par défaut</label>
-                            <select value={form.theme} onChange={e => setForm({ ...form, theme: e.target.value })} className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs">
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Thème par défaut</label>
+                            <select value={form.theme} onChange={e => setForm({ ...form, theme: e.target.value })} className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs">
                                 <option value="light">Clair (Ivoire & Or)</option>
                                 <option value="dark">Sombre (Nuit & Or)</option>
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Fuseau horaire</label>
+                            <label className="block text-xs font-bold text-slate-800 mb-1">Fuseau horaire</label>
                             <input
                                 type="text"
                                 required
                                 value={form.timezone}
                                 onChange={e => setForm({ ...form, timezone: e.target.value })}
-                                className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs"
+                                className="w-full bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs"
                             />
                         </div>
                     </div>
 
-                    <label className="flex items-center justify-between p-4 rounded-xl bg-amber-50/50 border border-amber-200/70 cursor-pointer">
+                    <label className="flex items-center justify-between p-3 rounded-xl bg-amber-50/50 border border-amber-200/70 cursor-pointer">
                         <div>
                             <p className="text-xs font-bold text-slate-900">Collecter les coordonnées client (« Pour mieux vous connaître »)</p>
                             <p className="text-[11px] text-gray-500">Ajoute une étape finale Nom, Prénom, Téléphone et Email sur le questionnaire public</p>
@@ -1481,8 +1452,8 @@ function DesignSettings({ establishment, onSaved, onToast }) {
                         />
                     </label>
 
-                    <div className="flex justify-end">
-                        <button type="submit" disabled={busy} className="btn-gold-main px-7 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+                    <div className="flex justify-end pt-1">
+                        <button type="submit" disabled={busy} className="btn-gold-main px-6 py-2 rounded-full text-xs font-bold cursor-pointer">
                             Enregistrer le design
                         </button>
                     </div>
@@ -1536,20 +1507,20 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
         : null;
 
     return (
-        <div className="space-y-6 max-w-4xl">
+        <div className="space-y-4 max-w-4xl">
             <div>
-                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Diffusion & QR Code</h1>
+                <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Diffusion & QR Code</h1>
                 <p className="text-xs text-gray-500">Diffusez votre questionnaire sur vos tables, comptoirs, réseaux ou par message</p>
             </div>
 
-            <div className="cream-card rounded-2xl p-6 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-amber-900/10">
-                    <div className="flex items-center gap-3">
+            <div className="cream-card rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-900/10">
+                    <div className="flex items-center gap-2.5">
                         <label className="text-xs font-bold text-slate-800">Questionnaire :</label>
                         <select
                             value={selected?.id ?? ''}
                             onChange={e => onSelectId(Number(e.target.value) || null)}
-                            className="bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                            className="bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-semibold"
                         >
                             {questionnaires.map(q => (
                                 <option key={q.id} value={q.id}>{q.draft_title ?? q.title} ({STATUS_LABELS[q.status]?.label ?? q.status})</option>
@@ -1564,34 +1535,34 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
                 </div>
 
                 {publicUrl ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                         {/* Left column: Link & quick actions */}
-                        <div className="lg:col-span-7 space-y-5">
+                        <div className="lg:col-span-7 space-y-3.5">
                             <div>
-                                <label className="block text-xs font-bold text-slate-800 mb-1.5">Lien public du questionnaire</label>
+                                <label className="block text-xs font-bold text-slate-800 mb-1">Lien public du questionnaire</label>
                                 <div className="flex items-center gap-2">
                                     <input
                                         readOnly
                                         value={publicUrl}
                                         onFocus={e => e.currentTarget.select()}
-                                        className="flex-1 bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-mono select-all text-slate-800"
+                                        className="flex-1 bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-mono select-all text-slate-800"
                                     />
                                     <button
                                         type="button"
                                         onClick={copyLink}
-                                        className="btn-gold-main px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                                        className="btn-gold-main px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
                                     >
                                         {copied ? '✓ Copié !' : '📋 Copier'}
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                 <a
                                     href={publicUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="btn-cream-outline px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                                    className="btn-cream-outline px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5"
                                 >
                                     <span>👁️ Tester le questionnaire</span>
                                     <span>↗</span>
@@ -1601,41 +1572,41 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
                                         href={whatsappShareUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="px-4 py-2 rounded-xl text-xs font-bold bg-[#25D366] text-white hover:bg-[#20ba59] transition-all flex items-center gap-1.5 shadow-sm"
+                                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#25D366] text-white hover:bg-[#20ba59] transition-all flex items-center gap-1.5 shadow-xs"
                                     >
                                         <span>💬 Partager sur WhatsApp</span>
                                     </a>
                                 )}
                             </div>
 
-                            <div className="rounded-2xl p-4 bg-amber-50/60 border border-amber-200/80 space-y-2 text-xs">
+                            <div className="rounded-xl p-3 bg-amber-50/60 border border-amber-200/80 space-y-1.5 text-xs">
                                 <p className="font-bold text-slate-900">💡 Conseil d'utilisation terrain</p>
-                                <p className="text-gray-600 leading-relaxed">
+                                <p className="text-gray-600 leading-relaxed text-[11px]">
                                     Placez le QR code au plus près du moment de l'expérience client : sur l'addition, sur chaque table, au comptoir ou sur la carte de fidélité. Le temps de réponse moyen est de 30 secondes !
                                 </p>
                             </div>
                         </div>
 
                         {/* Right column: QR Code & Print stand */}
-                        <div className="lg:col-span-5 bg-white border border-amber-200 rounded-2xl p-5 flex flex-col items-center text-center space-y-4 shadow-sm">
-                            <h3 className="font-serif-title text-sm font-bold text-slate-900">QR Code Prêt pour impression</h3>
+                        <div className="lg:col-span-5 bg-white border border-amber-200 rounded-xl p-4 flex flex-col items-center text-center space-y-3 shadow-2xs">
+                            <h3 className="font-serif-title text-xs font-bold text-slate-900">QR Code Prêt pour impression</h3>
                             {qr ? (
                                 <img
                                     src={qr}
                                     alt="QR Code"
-                                    className="w-44 h-44 rounded-2xl border-2 border-amber-300/80 p-2.5 bg-white shadow-md"
+                                    className="w-36 h-36 rounded-xl border-2 border-amber-300/80 p-2 bg-white shadow-xs"
                                 />
                             ) : (
-                                <div className="w-44 h-44 rounded-2xl bg-amber-50 flex items-center justify-center text-xs text-gray-400">
+                                <div className="w-36 h-36 rounded-xl bg-amber-50 flex items-center justify-center text-xs text-gray-400">
                                     Génération du QR...
                                 </div>
                             )}
 
-                            <div className="w-full space-y-2">
+                            <div className="w-full space-y-1.5">
                                 <button
                                     type="button"
                                     onClick={() => setShowPrintModal(true)}
-                                    className="w-full btn-gold-main py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                                    className="w-full btn-gold-main py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                                 >
                                     <span>🖨️ Affichette de table (Format A5)</span>
                                 </button>
@@ -1643,7 +1614,7 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
                                     <a
                                         href={highResQr}
                                         download={`goulia-qrcode-${selected.id}.png`}
-                                        className="w-full btn-cream-outline py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 block"
+                                        className="w-full btn-cream-outline py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 block"
                                     >
                                         <span>⬇ Télécharger le QR HD (1024px)</span>
                                     </a>
@@ -1652,7 +1623,7 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
                         </div>
                     </div>
                 ) : (
-                    <div className="text-xs text-amber-900 bg-amber-50/80 border border-amber-200 rounded-2xl p-6 text-center space-y-3">
+                    <div className="text-xs text-amber-900 bg-amber-50/80 border border-amber-200 rounded-xl p-5 text-center space-y-2">
                         <p className="font-bold text-sm">Ce questionnaire est actuellement en statut « {STATUS_LABELS[selected?.status]?.label ?? selected?.status} ».</p>
                         <p className="text-gray-600 max-w-md mx-auto">
                             Rendez-vous dans la section « Gérer les questions » et cliquez sur <strong>✓ Publier le questionnaire</strong> pour activer son lien public et son QR code.
@@ -1789,16 +1760,16 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
     if (search.trim()) csvParams.set('search', search.trim());
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Avis & Retours clients</h1>
+                    <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Avis & Retours clients</h1>
                     <p className="text-xs text-gray-500">Traitez et filtrez les avis de vos clients en quelques clics</p>
                 </div>
                 {selectedId && (
                     <a
                         href={`/espace/donnees/questionnaires/${selectedId}/reponses?${csvParams}`}
-                        className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                        className="btn-gold-main px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
                     >
                         <span>⬇ Exporter les avis (CSV)</span>
                     </a>
@@ -1806,13 +1777,13 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
             </div>
 
             {/* FILTERS TOOLBAR */}
-            <div className="cream-card rounded-2xl p-5 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div className="cream-card rounded-xl p-3.5 sm:p-4 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                     <div className="md:col-span-4">
                         <select
                             value={selectedId ?? ''}
                             onChange={e => { setPage(1); onSelectId(Number(e.target.value) || null); }}
-                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs font-bold"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-bold"
                         >
                             {questionnaires.map(q => (
                                 <option key={q.id} value={q.id}>{q.draft_title ?? q.title}</option>
@@ -1825,7 +1796,7 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                             value={search}
                             onChange={e => { setPage(1); setSearch(e.target.value); }}
                             placeholder="🔍 Rechercher par mot-clé, nom, email, téléphone..."
-                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs"
                         />
                     </div>
                     <div className="md:col-span-3 flex items-center gap-2">
@@ -1833,7 +1804,7 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                             type="date"
                             value={from}
                             onChange={e => { setPage(1); setFrom(e.target.value); }}
-                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1.5 text-[11px]"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1 text-[11px]"
                             title="Date de début"
                         />
                         <span className="text-gray-400 text-xs">à</span>
@@ -1841,14 +1812,14 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                             type="date"
                             value={to}
                             onChange={e => { setPage(1); setTo(e.target.value); }}
-                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1.5 text-[11px]"
+                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1 text-[11px]"
                             title="Date de fin"
                         />
                     </div>
                 </div>
 
                 {/* Filter Chips */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-900/10 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-900/10 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-gray-500 font-semibold mr-1">Filtrer par :</span>
                         {[
@@ -1861,9 +1832,9 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                 key={f.id}
                                 type="button"
                                 onClick={() => { setPage(1); setFilterType(f.id); }}
-                                className={`px-3 py-1 rounded-full font-bold transition-all cursor-pointer ${
+                                className={`px-2.5 py-0.5 rounded-full font-bold transition-all cursor-pointer ${
                                     filterType === f.id
-                                        ? 'bg-slate-900 text-amber-300 shadow-xs'
+                                        ? 'bg-slate-900 text-amber-300 shadow-2xs'
                                         : 'bg-white border border-amber-200 text-slate-700 hover:bg-amber-50'
                                 }`}
                             >
@@ -1884,7 +1855,7 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                 key={s.id}
                                 type="button"
                                 onClick={() => { setPage(1); setStatusFilter(s.id); }}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
                                     statusFilter === s.id
                                         ? 'bg-amber-600 text-white'
                                         : 'bg-white/80 border border-amber-200/80 text-gray-600 hover:bg-amber-50'
@@ -1900,31 +1871,31 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
             {/* RESPONSES CARDS */}
             {data && (
                 <>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Moyenne Émojis</p>
-                            <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="cream-card rounded-xl p-3 sm:p-3.5">
+                            <p className="text-[11px] text-gray-500">Moyenne Émojis</p>
+                            <p className="font-serif-title text-xl font-bold text-slate-900 mt-0.5">
                                 {data.metrics.emoji.count ? `${(data.metrics.emoji.sum / data.metrics.emoji.count).toFixed(1)} / 5 (${data.metrics.emoji.count})` : '—'}
                             </p>
                         </div>
-                        <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Moyenne Étoiles</p>
-                            <p className="font-serif-title text-2xl font-bold text-amber-600 mt-1">
+                        <div className="cream-card rounded-xl p-3 sm:p-3.5">
+                            <p className="text-[11px] text-gray-500">Moyenne Étoiles</p>
+                            <p className="font-serif-title text-xl font-bold text-amber-600 mt-0.5">
                                 {data.metrics.stars?.count ? `${(data.metrics.stars.sum / data.metrics.stars.count).toFixed(1)} / 5 (${data.metrics.stars.count})` : '—'}
                             </p>
                         </div>
-                        <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Moyenne Notes / 10</p>
-                            <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">
+                        <div className="cream-card rounded-xl p-3 sm:p-3.5">
+                            <p className="text-[11px] text-gray-500">Moyenne Notes / 10</p>
+                            <p className="font-serif-title text-xl font-bold text-slate-900 mt-0.5">
                                 {data.metrics.rating.count ? `${(data.metrics.rating.sum / data.metrics.rating.count).toFixed(1)} / 10 (${data.metrics.rating.count})` : '—'}
                             </p>
                         </div>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         {data.data.length === 0 ? (
-                            <div className="cream-card rounded-2xl p-8 text-center text-xs text-gray-500 space-y-2">
-                                <p className="text-base font-bold text-slate-800">Aucun avis correspondant aux critères sélectionnés</p>
+                            <div className="cream-card rounded-xl p-6 text-center text-xs text-gray-500 space-y-1.5">
+                                <p className="text-sm font-bold text-slate-800">Aucun avis correspondant aux critères sélectionnés</p>
                                 <p className="text-gray-400">Essayez de réinitialiser la recherche ou les filtres.</p>
                             </div>
                         ) : (
@@ -1933,14 +1904,14 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                 return (
                                     <div
                                         key={row.id}
-                                        className={`cream-card rounded-2xl p-5 space-y-3 transition-all ${
+                                        className={`cream-card rounded-xl p-3.5 sm:p-4 space-y-2.5 transition-all ${
                                             row.is_critical && currentStatus !== 'resolved'
                                                 ? 'border-2 border-rose-300 bg-linear-to-r from-rose-50/40 to-white'
                                                 : ''
                                         }`}
                                     >
                                         {/* Card Header */}
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-amber-900/10 text-xs">
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-amber-900/10 text-xs">
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 <span className="font-bold text-slate-900 text-sm">
                                                     {row.contact ? `${row.contact.first_name ?? ''} ${row.contact.last_name ?? ''}`.trim() || 'Client' : 'Visiteur anonyme'}
@@ -1954,7 +1925,7 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                             </div>
 
                                             {/* Status Selector + Contact Quick Actions */}
-                                            <div className="flex items-center gap-2 self-start sm:self-auto">
+                                            <div className="flex items-center gap-1.5 self-start sm:self-auto">
                                                 {row.contact?.phone && (
                                                     <>
                                                         <a
@@ -1990,7 +1961,7 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                                     value={currentStatus}
                                                     disabled={busyId === row.id}
                                                     onChange={e => changeItemStatus(row.id, e.target.value)}
-                                                    className={`rounded-full px-3 py-1 font-bold text-[11px] cursor-pointer border ${
+                                                    className={`rounded-full px-2.5 py-0.5 font-bold text-[11px] cursor-pointer border ${
                                                         currentStatus === 'resolved'
                                                             ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
                                                             : currentStatus === 'contacted'
@@ -2006,11 +1977,11 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                         </div>
 
                                         {/* Answers List */}
-                                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-0.5">
                                             {row.answers.map((a, i) => (
-                                                <div key={i} className="bg-amber-50/50 rounded-xl p-3 border border-amber-200/60">
+                                                <div key={i} className="bg-amber-50/50 rounded-lg p-2.5 border border-amber-200/60">
                                                     <dt className="font-bold text-slate-800">{a.question}</dt>
-                                                    <dd className="text-gray-700 mt-1 font-semibold">{a.answer}</dd>
+                                                    <dd className="text-gray-700 mt-0.5 font-semibold">{a.answer}</dd>
                                                 </div>
                                             ))}
                                         </dl>
@@ -2064,16 +2035,16 @@ function ClientsView({ establishment, onToast }) {
     }, [establishment?.id, search, page]);
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Clients & Contacts</h1>
+                    <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Clients & Contacts</h1>
                     <p className="text-xs text-gray-500">Coordonnées et profils de vos clients collectés lors des questionnaires</p>
                 </div>
                 {establishment && (
                     <a
                         href={`/espace/donnees/etablissements/${establishment.id}/export`}
-                        className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                        className="btn-gold-main px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
                         title="Télécharger toutes les données clients au format CSV"
                     >
                         <span>⬇ Export CSV complet</span>
@@ -2082,19 +2053,19 @@ function ClientsView({ establishment, onToast }) {
             </div>
 
             {/* SEARCH BAR */}
-            <div className="cream-card rounded-2xl p-4">
+            <div className="cream-card rounded-xl p-3">
                 <input
                     type="search"
                     value={search}
                     onChange={e => { setPage(1); setSearch(e.target.value); }}
                     placeholder="🔍 Rechercher un client par nom, prénom, email ou téléphone..."
-                    className="w-full bg-white border border-amber-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-amber-500"
+                    className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-amber-500"
                 />
             </div>
 
-            <div className="cream-card rounded-2xl overflow-hidden shadow-sm">
+            <div className="cream-card rounded-xl overflow-hidden shadow-2xs">
                 {!data?.data?.length ? (
-                    <div className="p-8 text-center text-xs text-gray-500 space-y-1">
+                    <div className="p-6 text-center text-xs text-gray-500 space-y-1">
                         <p className="font-bold text-slate-800 text-sm">Aucun client trouvé</p>
                         <p>Les coordonnées s'affichent dès qu'un client remplit l'étape finale du questionnaire.</p>
                     </div>
@@ -2103,12 +2074,12 @@ function ClientsView({ establishment, onToast }) {
                         <table className="w-full text-left text-xs">
                             <thead className="bg-amber-50/80 border-b border-amber-200/70 text-slate-800">
                                 <tr>
-                                    <th className="p-3.5 font-bold">Client</th>
-                                    <th className="p-3.5 font-bold">Téléphone</th>
-                                    <th className="p-3.5 font-bold">Email</th>
-                                    <th className="p-3.5 font-bold">Questionnaire</th>
-                                    <th className="p-3.5 font-bold">Date</th>
-                                    <th className="p-3.5 font-bold text-right">Actions rapides</th>
+                                    <th className="px-3 py-2.5 font-bold">Client</th>
+                                    <th className="px-3 py-2.5 font-bold">Téléphone</th>
+                                    <th className="px-3 py-2.5 font-bold">Email</th>
+                                    <th className="px-3 py-2.5 font-bold">Questionnaire</th>
+                                    <th className="px-3 py-2.5 font-bold">Date</th>
+                                    <th className="px-3 py-2.5 font-bold text-right">Actions rapides</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-amber-900/10">
@@ -2117,25 +2088,25 @@ function ClientsView({ establishment, onToast }) {
                                     const initials = `${(row.contact?.first_name?.[0] ?? '').toUpperCase()}${(row.contact?.last_name?.[0] ?? '').toUpperCase()}` || '👤';
                                     return (
                                         <tr key={row.id} className="hover:bg-amber-50/30 transition-colors">
-                                            <td className="p-3.5 font-semibold text-slate-900">
-                                                <div className="flex items-center gap-2.5">
-                                                    <span className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-xs shrink-0">
+                                            <td className="px-3 py-2.5 font-semibold text-slate-900">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="w-7 h-7 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-[11px] shrink-0">
                                                         {initials}
                                                     </span>
                                                     <span>{fullName}</span>
                                                 </div>
                                             </td>
-                                            <td className="p-3.5 font-mono">{row.contact?.phone || '—'}</td>
-                                            <td className="p-3.5">{row.contact?.email || '—'}</td>
-                                            <td className="p-3.5 text-gray-700">{row.questionnaire}</td>
-                                            <td className="p-3.5 text-gray-500 text-[11px]">{row.submitted_at}</td>
-                                            <td className="p-3.5 text-right">
+                                            <td className="px-3 py-2.5 font-mono">{row.contact?.phone || '—'}</td>
+                                            <td className="px-3 py-2.5">{row.contact?.email || '—'}</td>
+                                            <td className="px-3 py-2.5 text-gray-700">{row.questionnaire}</td>
+                                            <td className="px-3 py-2.5 text-gray-500 text-[11px]">{row.submitted_at}</td>
+                                            <td className="px-3 py-2.5 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
                                                     {row.contact?.phone && (
                                                         <>
                                                             <a
                                                                 href={`tel:${row.contact.phone}`}
-                                                                className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-bold text-[10px] hover:bg-slate-800"
+                                                                className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-bold text-[10px] hover:bg-slate-800"
                                                                 title="Appeler"
                                                             >
                                                                 📞 Appeler
@@ -2144,7 +2115,7 @@ function ClientsView({ establishment, onToast }) {
                                                                 href={`https://api.whatsapp.com/send?phone=${row.contact.phone.replace(/[^0-9]/g, '')}`}
                                                                 target="_blank"
                                                                 rel="noreferrer"
-                                                                className="px-2.5 py-1 rounded-full bg-[#25D366] text-white font-bold text-[10px] hover:bg-[#20ba59]"
+                                                                className="px-2.5 py-0.5 rounded-full bg-[#25D366] text-white font-bold text-[10px] hover:bg-[#20ba59]"
                                                                 title="WhatsApp"
                                                             >
                                                                 💬 WhatsApp
@@ -2154,7 +2125,7 @@ function ClientsView({ establishment, onToast }) {
                                                     {row.contact?.email && (
                                                         <a
                                                             href={`mailto:${row.contact.email}`}
-                                                            className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px] hover:bg-slate-200 border border-slate-200"
+                                                            className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px] hover:bg-slate-200 border border-slate-200"
                                                             title="Email"
                                                         >
                                                             ✉️ Email
@@ -2238,60 +2209,60 @@ function MembersAndAdminView({ establishment, devmecaAdmin, onReload, onToast })
     }
 
     return (
-        <div className="space-y-6 max-w-4xl">
+        <div className="space-y-4 max-w-4xl">
             <div>
-                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Paramètres & Membres</h1>
+                <h1 className="font-serif-title text-xl sm:text-2xl font-bold text-slate-900">Paramètres & Membres</h1>
                 <p className="text-xs text-gray-500">Gérez les accès de votre équipe</p>
             </div>
 
             {establishment?.role === 'owner' ? (
-                <div className="cream-card rounded-2xl p-6 space-y-5">
-                    <h3 className="font-serif-title text-lg font-bold text-slate-900">Membres de l'établissement</h3>
-                    <div className="space-y-2">
+                <div className="cream-card rounded-xl p-4 sm:p-5 space-y-3.5">
+                    <h3 className="font-serif-title text-base font-bold text-slate-900">Membres de l'établissement</h3>
+                    <div className="space-y-1.5">
                         {members.map(m => (
-                            <div key={m.id} className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-200/60 text-xs">
+                            <div key={m.id} className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-amber-200/60 text-xs">
                                 <div>
                                     <p className="font-bold text-slate-900">{m.name}</p>
-                                    <p className="text-gray-500">{m.email}</p>
+                                    <p className="text-gray-500 text-[11px]">{m.email}</p>
                                 </div>
-                                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">{m.role}</span>
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">{m.role}</span>
                             </div>
                         ))}
                     </div>
 
-                    <form onSubmit={addMember} className="flex flex-wrap items-center gap-3 pt-4 border-t border-amber-900/10">
+                    <form onSubmit={addMember} className="flex flex-wrap items-center gap-2 pt-3 border-t border-amber-900/10">
                         <input
                             type="email"
                             required
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             placeholder="E-mail du membre"
-                            className="flex-1 min-w-50 bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs"
+                            className="flex-1 min-w-50 bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs"
                         />
-                        <select value={role} onChange={e => setRole(e.target.value)} className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                        <select value={role} onChange={e => setRole(e.target.value)} className="bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs font-semibold">
                             <option value="manager">Manager</option>
                             <option value="viewer">Viewer</option>
                             <option value="remove">Retirer l'accès</option>
                         </select>
-                        <button type="submit" className="btn-gold-main px-5 py-2 rounded-full text-xs font-bold cursor-pointer">
+                        <button type="submit" className="btn-gold-main px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer">
                             Appliquer
                         </button>
                     </form>
                 </div>
             ) : (
-                <div className="cream-card rounded-2xl p-6 text-xs text-gray-600">
+                <div className="cream-card rounded-xl p-5 text-xs text-gray-600">
                     Seul le propriétaire de l'établissement peut gérer les membres.
                 </div>
             )}
 
             {devmecaAdmin && (
-                <div className="cream-card rounded-2xl p-6 space-y-4">
-                    <h3 className="font-serif-title text-lg font-bold text-slate-900">Administration Devmeca</h3>
-                    <div className="space-y-2">
+                <div className="cream-card rounded-xl p-4 sm:p-5 space-y-3">
+                    <h3 className="font-serif-title text-base font-bold text-slate-900">Administration Devmeca</h3>
+                    <div className="space-y-1.5">
                         {tenants.map(t => (
-                            <div key={t.id} className="flex items-center justify-between p-3 rounded-xl bg-white border border-amber-200/60 text-xs">
+                            <div key={t.id} className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-amber-200/60 text-xs">
                                 <span className="font-bold text-slate-900">{t.name}</span>
-                                <button type="button" onClick={() => toggleTenant(t)} className="btn-cream-outline px-4 py-1.5 rounded-full font-bold cursor-pointer">
+                                <button type="button" onClick={() => toggleTenant(t)} className="btn-cream-outline px-3.5 py-1 rounded-full text-xs font-bold cursor-pointer">
                                     {t.active ? 'Suspendre' : 'Réactiver'}
                                 </button>
                             </div>
@@ -2429,17 +2400,17 @@ function Workspace() {
     return (
         <div className="min-h-screen flex overflow-x-hidden">
             {/* LEFT SIDEBAR */}
-            <aside className="w-64 sidebar-luxe shrink-0 hidden md:flex flex-col justify-between text-gray-300 text-xs">
+            <aside className="w-60 sidebar-luxe shrink-0 hidden md:flex flex-col justify-between text-gray-300 text-xs">
                 <div>
-                    <div className="p-6 text-center border-b border-white/10">
-                        <div className="text-amber-400 text-2xl mb-1">★</div>
-                        <div className="font-serif-title text-xl font-bold text-white tracking-wide">
+                    <div className="p-3.5 text-center border-b border-white/10">
+                        <div className="text-amber-400 text-xl mb-0.5">★</div>
+                        <div className="font-serif-title text-lg font-bold text-white tracking-wide">
                             Satisfaction<span className="text-amber-400">+</span>
                         </div>
-                        <div className="text-[9px] uppercase tracking-widest text-amber-500/80 mt-1">Écoutez · Améliorez · Fidélisez</div>
+                        <div className="text-[9px] uppercase tracking-widest text-amber-500/80 mt-0.5">Écoutez · Améliorez · Fidélisez</div>
                     </div>
 
-                    <nav className="mt-4 space-y-1">
+                    <nav className="mt-2 space-y-0.5">
                         {navItems
                             .filter(item => !item.ownerOnly || establishment?.role === 'owner')
                             .map(item => (
@@ -2447,22 +2418,22 @@ function Workspace() {
                                     key={item.id}
                                     type="button"
                                     onClick={() => navigate(item.id)}
-                                    className={`w-full flex items-center justify-between gap-3 px-6 py-3 text-left transition-colors cursor-pointer ${
+                                    className={`w-full flex items-center justify-between gap-2.5 px-4 py-2 text-left transition-colors cursor-pointer ${
                                         section === item.id ? 'nav-item-active font-bold' : 'text-gray-300 hover:text-white hover:bg-white/5'
                                     }`}
                                 >
-                                    <span className="flex items-center gap-3">
+                                    <span className="flex items-center gap-2.5">
                                         <span>{item.icon}</span>
                                         <span>{item.label}</span>
                                     </span>
                                     <span className="flex items-center gap-1.5">
                                         {item.id === 'questions' && questionnaires.length > 0 && (
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
                                                 {questionnaires.length}
                                             </span>
                                         )}
                                         {item.id === 'responses' && alertCount > 0 && (
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white animate-pulse shadow-xs">
+                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white animate-pulse shadow-xs">
                                                 {alertCount}
                                             </span>
                                         )}
@@ -2472,7 +2443,7 @@ function Workspace() {
                     </nav>
                 </div>
 
-                <div className="p-4 border-t border-white/10">
+                <div className="p-3 border-t border-white/10">
                     {establishment && (
                         <div className="flex items-center justify-between">
                             <div className="min-w-0">
@@ -2493,20 +2464,20 @@ function Workspace() {
 
             {/* MAIN CONTENT */}
             <div className="flex-1 flex flex-col min-w-0 cream-dashboard-bg">
-                <header className="h-16 px-6 border-b border-amber-900/10 flex items-center justify-between bg-white/70 backdrop-blur-md sticky top-0 z-30">
-                    <div className="flex items-center gap-3">
+                <header className="h-14 px-4 sm:px-6 border-b border-amber-900/10 flex items-center justify-between bg-white/70 backdrop-blur-md sticky top-0 z-30">
+                    <div className="flex items-center gap-2.5">
                         {session.establishments.length > 1 ? (
                             <select
                                 value={establishment?.id ?? ''}
                                 onChange={e => switchEstablishment(Number(e.target.value))}
-                                className="bg-white border border-amber-200 rounded-full px-4 py-1.5 text-xs font-bold text-slate-900 shadow-2xs"
+                                className="bg-white border border-amber-200 rounded-full px-3.5 py-1 text-xs font-bold text-slate-900 shadow-2xs"
                             >
                                 {session.establishments.map(est => (
                                     <option key={est.id} value={est.id}>{est.name}</option>
                                 ))}
                             </select>
                         ) : (
-                            <div className="flex items-center gap-2 bg-white border border-amber-200/80 rounded-full px-3.5 py-1.5 shadow-2xs">
+                            <div className="flex items-center gap-2 bg-white border border-amber-200/80 rounded-full px-3 py-1 shadow-2xs">
                                 {establishment?.settings?.logo_url && (
                                     <img src={establishment.settings.logo_url} alt="" className="w-5 h-5 rounded-full object-cover" />
                                 )}
@@ -2526,10 +2497,10 @@ function Workspace() {
                                 href={`/q/${publishedToken}`}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300 transition-colors shadow-2xs"
+                                className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300 transition-colors shadow-2xs"
                                 title="Tester le questionnaire public dans un nouvel onglet"
                             >
-                                <span>👁️ Tester le questionnaire</span>
+                                <span>👁️ Tester</span>
                                 <span className="text-[10px]">↗</span>
                             </a>
                         )}
@@ -2539,7 +2510,7 @@ function Workspace() {
                             <button
                                 type="button"
                                 onClick={() => navigate('responses')}
-                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-rose-800 text-xs font-bold border border-rose-300 hover:bg-rose-100 transition-colors cursor-pointer animate-pulse"
+                                className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-800 text-xs font-bold border border-rose-300 hover:bg-rose-100 transition-colors cursor-pointer animate-pulse"
                                 title="Voir les avis critiques en attente"
                             >
                                 <span>🚨 {alertCount} avis à traiter</span>
@@ -2547,11 +2518,11 @@ function Workspace() {
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                         <button
                             type="button"
                             onClick={async () => { await api('/deconnexion', {}); setSession(null); }}
-                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition-colors"
+                            className="btn-cream-outline px-3 py-1 rounded-full text-xs font-bold cursor-pointer hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition-colors"
                         >
                             Déconnexion
                         </button>
@@ -2559,7 +2530,7 @@ function Workspace() {
                 </header>
 
                 {/* TIME SAVER: SLEEK MOBILE/TABLET NAVIGATION TABS (REPLACES NATIVE DROPDOWN SELECT) */}
-                <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2 bg-white/90 backdrop-blur-md border-b border-amber-900/10 sticky top-16 z-20 no-scrollbar">
+                <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-3.5 py-1.5 bg-white/90 backdrop-blur-md border-b border-amber-900/10 sticky top-14 z-20 no-scrollbar">
                     {navItems
                         .filter(item => !item.ownerOnly || establishment?.role === 'owner')
                         .map(item => (
@@ -2567,9 +2538,9 @@ function Workspace() {
                                 key={item.id}
                                 type="button"
                                 onClick={() => navigate(item.id)}
-                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-all ${
                                     section === item.id
-                                        ? 'bg-slate-900 text-amber-300 shadow-sm'
+                                        ? 'bg-slate-900 text-amber-300 shadow-xs'
                                         : 'bg-amber-50/50 text-slate-700 border border-amber-200/60 hover:bg-amber-100/50'
                                 }`}
                             >
@@ -2582,9 +2553,9 @@ function Workspace() {
                         ))}
                 </div>
 
-                <main className="p-6 lg:p-8 max-w-7xl mx-auto w-full">
+                <main className="p-3 sm:p-5 max-w-7xl mx-auto w-full">
                     {!establishment ? (
-                        <div className="cream-card rounded-2xl p-6 text-xs text-gray-600">Aucun établissement rattaché à ce compte.</div>
+                        <div className="cream-card rounded-xl p-4 text-xs text-gray-600">Aucun établissement rattaché à ce compte.</div>
                     ) : section === 'dashboard' ? (
                         <DashboardOverview
                             establishment={establishment}
