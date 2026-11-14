@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -202,20 +203,54 @@ class WorkspaceController extends Controller
         $item = $this->questionnaire($request, $questionnaire);
         $settings = DB::table('establishments')->where('id', $item->establishment_id)->value('settings');
         $timezone = json_decode($settings ?? '{}', true, flags: JSON_THROW_ON_ERROR)['timezone'] ?? 'UTC';
-        $filters = $request->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')]]);
+        $filters = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
+            'filter' => ['nullable', Rule::in(['all', 'critical', 'comments', 'contact'])],
+            'status' => ['nullable', Rule::in(['all', 'new', 'contacted', 'resolved'])],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
         $query = DB::table('submissions as s')->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
             ->where('v.questionnaire_id', $item->id)
             ->when($filters['from'] ?? null, fn ($q, $day) => $q->where('s.submitted_at', '>=', \Illuminate\Support\Carbon::parse($day, $timezone)->utc()))
             ->when($filters['to'] ?? null, fn ($q, $day) => $q->where('s.submitted_at', '<', \Illuminate\Support\Carbon::parse($day, $timezone)->addDay()->utc()))
-            ->orderByDesc('s.id')->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 'v.version', 'v.definition');
+            ->when(($filters['filter'] ?? null) === 'critical', fn ($q) => $q->where('s.is_critical', true))
+            ->when(($filters['filter'] ?? null) === 'comments', fn ($q) => $q->whereNotNull('s.comments'))
+            ->when(($filters['filter'] ?? null) === 'contact', fn ($q) => $q->whereNotNull('s.contact'))
+            ->when(($filters['status'] ?? null) && $filters['status'] !== 'all', fn ($q) => $q->where('s.status', $filters['status']))
+            ->when($filters['search'] ?? null, function ($q, $term) {
+                $needle = '%' . strtolower($term) . '%';
+                $q->where(function ($sub) use ($needle) {
+                    $sub->whereRaw('LOWER(s.comments) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(s.contact) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(s.answers) LIKE ?', [$needle]);
+                });
+            })
+            ->orderByDesc('s.id')
+            ->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 's.status', 's.is_critical', 's.manager_notes', 'v.version', 'v.definition');
 
         if ($request->boolean('csv')) {
             return response()->streamDownload(function () use ($query) {
                 $stream = fopen('php://output', 'w');
-                fputcsv($stream, ['Date UTC', 'Version', 'Question', 'Réponse'], ',', '"', '');
+                fputcsv($stream, ['Date UTC', 'Version', 'Statut', 'Alerte Critique', 'Contact Nom', 'Contact Prénom', 'Téléphone', 'Email', 'Question', 'Réponse', 'Commentaire'], ',', '"', '');
                 foreach ($query->lazy(250) as $row) {
+                    $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : [];
+                    $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
                     foreach ($this->formatAnswers($row) as $answer) {
-                        fputcsv($stream, array_map($this->csvCell(...), [$row->submitted_at, (string) $row->version, $answer['question'], $answer['answer']]), ',', '"', '');
+                        fputcsv($stream, array_map($this->csvCell(...), [
+                            $row->submitted_at,
+                            (string) $row->version,
+                            $row->status ?? 'new',
+                            $row->is_critical ? 'OUI' : 'NON',
+                            $contact['last_name'] ?? '',
+                            $contact['first_name'] ?? '',
+                            $contact['phone'] ?? '',
+                            $contact['email'] ?? '',
+                            $answer['question'],
+                            $answer['answer'],
+                            $comments[$answer['id'] ?? ''] ?? '',
+                        ]), ',', '"', '');
                     }
                 }
                 fclose($stream);
@@ -249,7 +284,11 @@ class WorkspaceController extends Controller
             'id' => $row->id,
             'date' => $row->submitted_at,
             'version' => $row->version,
+            'status' => $row->status ?? 'new',
+            'is_critical' => (bool) ($row->is_critical ?? false),
+            'manager_notes' => $row->manager_notes ?? '',
             'answers' => $this->formatAnswers($row),
+            'comments' => $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [],
             'contact' => $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null,
         ]);
 
@@ -259,95 +298,204 @@ class WorkspaceController extends Controller
     public function stats(Request $request, int $establishment)
     {
         $this->authorizeMembership($request, $establishment, write: false);
-        $questionnaires = DB::table('questionnaires')->where('establishment_id', $establishment)->get(['id', 'status']);
-        $qIds = $questionnaires->pluck('id');
 
-        $rows = DB::table('submissions as s')
-            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
-            ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
-            ->whereIn('v.questionnaire_id', $qIds)
-            ->orderByDesc('s.id')
-            ->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 'v.definition', 'q.title as questionnaire_title')
-            ->limit(500)
-            ->get();
+        $data = Cache::remember("est_{$establishment}_stats", 600, function () use ($establishment) {
+            $questionnaires = DB::table('questionnaires')->where('establishment_id', $establishment)->get(['id', 'status']);
+            $qIds = $questionnaires->pluck('id');
 
-        $sum5 = 0; $count5 = 0;
-        $sum10 = 0; $count10 = 0;
-        $recYes = 0; $recTotal = 0;
-        $recentComments = [];
+            $rows = DB::table('submissions as s')
+                ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+                ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+                ->whereIn('v.questionnaire_id', $qIds)
+                ->orderByDesc('s.id')
+                ->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 's.status', 's.is_critical', 'v.definition', 'q.id as questionnaire_id', 'q.title as questionnaire_title')
+                ->limit(500)
+                ->get();
 
-        foreach ($rows as $row) {
-            $def = json_decode($row->definition, true, flags: JSON_THROW_ON_ERROR);
-            $ans = json_decode($row->answers, true, flags: JSON_THROW_ON_ERROR);
-            $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
-            $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null;
+            $sum5 = 0; $count5 = 0;
+            $sum10 = 0; $count10 = 0;
+            $recYes = 0; $recTotal = 0;
+            $recentComments = [];
+            $pendingCritical = [];
 
-            foreach ($def as $q) {
-                $val = $ans[$q['id']] ?? null;
-                if ((isset($q['icons']) || isset($q['stars']) || ($q['editorType'] ?? null) === 'stars') && is_int($val)) {
-                    $sum5 += $val; $count5++;
-                } elseif ($q['type'] === 'single' && ($q['choices'] ?? []) === range(1, 10) && is_int($val)) {
-                    $sum10 += $val; $count10++;
-                } elseif (($q['editorType'] ?? null) === 'boolean' || ($q['values'] ?? []) === ['yes', 'no']) {
-                    if ($val === 'yes' || $val === 'no') {
-                        $recTotal++;
-                        if ($val === 'yes') $recYes++;
+            foreach ($rows as $row) {
+                $def = json_decode($row->definition, true, flags: JSON_THROW_ON_ERROR);
+                $ans = json_decode($row->answers, true, flags: JSON_THROW_ON_ERROR);
+                $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
+                $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null;
+                $rowStatus = $row->status ?? 'new';
+
+                if ($row->is_critical && $rowStatus !== 'resolved' && count($pendingCritical) < 6) {
+                    $pendingCritical[] = [
+                        'id' => $row->id,
+                        'date' => $row->submitted_at,
+                        'questionnaire_id' => $row->questionnaire_id,
+                        'questionnaire' => $row->questionnaire_title,
+                        'status' => $rowStatus,
+                        'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
+                        'phone' => $contact['phone'] ?? null,
+                        'email' => $contact['email'] ?? null,
+                        'comment' => current(array_filter($comments)) ?: null,
+                    ];
+                }
+
+                foreach ($def as $q) {
+                    $val = $ans[$q['id']] ?? null;
+                    if ((isset($q['icons']) || isset($q['stars']) || ($q['editorType'] ?? null) === 'stars') && is_int($val)) {
+                        $sum5 += $val; $count5++;
+                    } elseif ($q['type'] === 'single' && ($q['choices'] ?? []) === range(1, 10) && is_int($val)) {
+                        $sum10 += $val; $count10++;
+                    } elseif (($q['editorType'] ?? null) === 'boolean' || ($q['values'] ?? []) === ['yes', 'no']) {
+                        if ($val === 'yes' || $val === 'no') {
+                            $recTotal++;
+                            if ($val === 'yes') $recYes++;
+                        }
+                    }
+                    if ($q['type'] === 'text' && is_string($val) && trim($val) !== '' && count($recentComments) < 12) {
+                        $recentComments[] = [
+                            'id' => $row->id . '-' . $q['id'],
+                            'date' => $row->submitted_at,
+                            'questionnaire' => $row->questionnaire_title,
+                            'question' => $q['title'],
+                            'text' => $val,
+                            'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
+                        ];
+                    }
+                    if (! empty($comments[$q['id']]) && count($recentComments) < 12) {
+                        $recentComments[] = [
+                            'id' => $row->id . '-c-' . $q['id'],
+                            'date' => $row->submitted_at,
+                            'questionnaire' => $row->questionnaire_title,
+                            'question' => $q['title'],
+                            'text' => $comments[$q['id']],
+                            'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
+                        ];
                     }
                 }
-                if ($q['type'] === 'text' && is_string($val) && trim($val) !== '' && count($recentComments) < 12) {
-                    $recentComments[] = [
-                        'id' => $row->id . '-' . $q['id'],
-                        'date' => $row->submitted_at,
-                        'questionnaire' => $row->questionnaire_title,
-                        'question' => $q['title'],
-                        'text' => $val,
-                        'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
-                    ];
-                }
-                if (! empty($comments[$q['id']]) && count($recentComments) < 12) {
-                    $recentComments[] = [
-                        'id' => $row->id . '-c-' . $q['id'],
-                        'date' => $row->submitted_at,
-                        'questionnaire' => $row->questionnaire_title,
-                        'question' => $q['title'],
-                        'text' => $comments[$q['id']],
-                        'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
-                    ];
-                }
             }
-        }
 
-        return response()->json([
-            'total_submissions' => DB::table('submissions as s')
+            $totalSubmissions = DB::table('submissions as s')
                 ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
-                ->whereIn('v.questionnaire_id', $qIds)->count(),
-            'active_questionnaires' => $questionnaires->where('status', 'published')->count(),
-            'avg_5' => $count5 > 0 ? round($sum5 / $count5, 2) : null,
-            'avg_10' => $count10 > 0 ? round($sum10 / $count10, 1) : null,
-            'recommend_rate' => $recTotal > 0 ? (int) round(($recYes / $recTotal) * 100) : null,
-            'recent_comments' => $recentComments,
-        ])->header('Cache-Control', 'private, no-store');
+                ->whereIn('v.questionnaire_id', $qIds)->count();
+
+            $pendingCriticalCount = DB::table('submissions as s')
+                ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+                ->whereIn('v.questionnaire_id', $qIds)
+                ->where('s.is_critical', true)
+                ->where('s.status', '!=', 'resolved')
+                ->count();
+
+            return [
+                'total_submissions' => $totalSubmissions,
+                'active_questionnaires' => $questionnaires->where('status', 'published')->count(),
+                'avg_5' => $count5 > 0 ? round($sum5 / $count5, 2) : null,
+                'avg_10' => $count10 > 0 ? round($sum10 / $count10, 1) : null,
+                'recommend_rate' => $recTotal > 0 ? (int) round(($recYes / $recTotal) * 100) : null,
+                'pending_critical_count' => $pendingCriticalCount,
+                'pending_critical' => $pendingCritical,
+                'recent_comments' => $recentComments,
+            ];
+        });
+
+        return response()->json($data)->header('Cache-Control', 'private, no-store');
     }
 
     public function clients(Request $request, int $establishment)
     {
         $this->authorizeMembership($request, $establishment, write: false);
+        $search = $request->query('search');
+
         $page = DB::table('submissions as s')
             ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
             ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
             ->where('q.establishment_id', $establishment)
             ->whereNotNull('s.contact')
+            ->when($search, function ($query, $term) {
+                $needle = '%' . strtolower($term) . '%';
+                $query->where(function ($sub) use ($needle) {
+                    $sub->whereRaw('LOWER(s.contact) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(q.title) LIKE ?', [$needle]);
+                });
+            })
             ->orderByDesc('s.id')
-            ->select('s.id', 's.submitted_at', 's.contact', 'q.title as questionnaire_title')
+            ->select('s.id', 's.submitted_at', 's.contact', 's.status', 's.is_critical', 'q.title as questionnaire_title')
             ->paginate(25)
             ->through(fn ($row) => [
                 'id' => $row->id,
                 'submitted_at' => $row->submitted_at,
                 'questionnaire' => $row->questionnaire_title,
+                'status' => $row->status ?? 'new',
+                'is_critical' => (bool) ($row->is_critical ?? false),
                 'contact' => json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR),
             ]);
 
         return response()->json($page)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function updateSubmissionStatus(Request $request, int $submission)
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['new', 'contacted', 'resolved'])],
+            'manager_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $sub = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+            ->where('s.id', $submission)
+            ->select('s.id', 'q.establishment_id')
+            ->firstOrFail();
+
+        $this->authorizeMembership($request, $sub->establishment_id, write: true);
+
+        $update = ['status' => $data['status']];
+        if (array_key_exists('manager_notes', $data)) {
+            $update['manager_notes'] = $data['manager_notes'];
+        }
+
+        DB::table('submissions')->where('id', $submission)->update($update);
+        Cache::forget("est_{$sub->establishment_id}_stats");
+
+        return response()->json(['saved' => true, 'status' => $data['status']]);
+    }
+
+    public function exportEstablishmentCsv(Request $request, int $establishment)
+    {
+        $this->authorizeMembership($request, $establishment, write: false);
+        $qIds = DB::table('questionnaires')->where('establishment_id', $establishment)->pluck('id');
+
+        $query = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+            ->whereIn('v.questionnaire_id', $qIds)
+            ->orderByDesc('s.id')
+            ->select('s.id', 's.submitted_at', 's.status', 's.is_critical', 's.contact', 's.comments', 's.answers', 'q.title as questionnaire_title', 'v.version', 'v.definition');
+
+        return response()->streamDownload(function () use ($query) {
+            $stream = fopen('php://output', 'w');
+            fputcsv($stream, ['ID', 'Date UTC', 'Questionnaire', 'Statut', 'Alerte Critique', 'Nom', 'Prénom', 'Téléphone', 'Email', 'Question', 'Réponse', 'Commentaire'], ',', '"', '');
+            foreach ($query->lazy(250) as $row) {
+                $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : [];
+                $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
+                foreach ($this->formatAnswers($row) as $answer) {
+                    fputcsv($stream, array_map($this->csvCell(...), [
+                        (string) $row->id,
+                        $row->submitted_at,
+                        $row->questionnaire_title,
+                        $row->status ?? 'new',
+                        $row->is_critical ? 'OUI' : 'NON',
+                        $contact['last_name'] ?? '',
+                        $contact['first_name'] ?? '',
+                        $contact['phone'] ?? '',
+                        $contact['email'] ?? '',
+                        $answer['question'],
+                        $answer['answer'],
+                        $comments[$answer['id'] ?? ''] ?? '',
+                    ]), ',', '"', '');
+                }
+            }
+            fclose($stream);
+        }, "etablissement-{$establishment}-satisfaction.csv", ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
     }
 
     private function scales(string $definition): array

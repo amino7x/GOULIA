@@ -269,7 +269,7 @@ function SignIn({ onSignedIn }) {
     );
 }
 
-function DashboardOverview({ establishment, questionnaires, onSelectQuestionnaire, onNavigate }) {
+function DashboardOverview({ establishment, questionnaires, onSelectQuestionnaire, onNavigate, onToast }) {
     const [stats, setStats] = useState(null);
     const [loadingStats, setLoadingStats] = useState(false);
 
@@ -293,6 +293,16 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
         return () => { active = false; };
     }, [establishment?.id]);
 
+    async function handleFastStatus(submissionId, newStatus) {
+        try {
+            await api(`/reponses/${submissionId}/statut`, { status: newStatus });
+            onToast?.(newStatus === 'resolved' ? 'Avis marqué comme résolu !' : 'Avis marqué comme contacté.');
+            refreshStats();
+        } catch (err) {
+            onToast?.(err.message);
+        }
+    }
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -300,15 +310,96 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                     <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Tableau de bord</h1>
                     <p className="text-xs text-gray-500 mt-0.5">Vue d'ensemble de la satisfaction de {establishment.name}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <button type="button" onClick={refreshStats} disabled={loadingStats} className="btn-cream-outline px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer">
                         {loadingStats ? 'Actualisation...' : '↻ Rafraîchir'}
                     </button>
+                    <a
+                        href={`/espace/donnees/etablissements/${establishment.id}/export`}
+                        className="btn-cream-outline px-4 py-2.5 rounded-full text-xs font-bold"
+                        title="Télécharger l'historique complet en CSV"
+                    >
+                        ⬇ Export CSV global
+                    </a>
                     <button type="button" onClick={() => onNavigate('questions')} className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">
                         + Gérer les questionnaires
                     </button>
                 </div>
             </div>
+
+            {/* URGENT FEEDBACK ALERT CARD IF ANY */}
+            {stats?.pending_critical?.length > 0 && (
+                <div className="rounded-2xl p-5 bg-linear-to-r from-rose-50 to-amber-50/50 border-2 border-rose-300 shadow-sm space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                            <span className="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center text-sm font-bold shadow-sm animate-pulse">
+                                🚨
+                            </span>
+                            <div>
+                                <h2 className="text-sm font-bold text-rose-950">Avis critiques à traiter en priorité ({stats.pending_critical_count})</h2>
+                                <p className="text-[11px] text-rose-800">Traitez rapidement ces retours clients pour désamorcer les avis négatifs sur Google.</p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => onNavigate('responses')}
+                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold text-rose-900 border-rose-300 hover:bg-rose-100 cursor-pointer self-start sm:self-auto"
+                        >
+                            Voir tous les avis →
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {stats.pending_critical.map(item => (
+                            <div key={item.id} className="bg-white rounded-xl p-3.5 border border-rose-200/80 shadow-xs space-y-2.5 text-xs">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-bold text-slate-900 truncate">{item.author}</span>
+                                    <span className="text-[10px] text-gray-500">{item.date}</span>
+                                </div>
+                                {item.comment && (
+                                    <p className="text-slate-700 italic text-[11px] bg-rose-50/60 p-2 rounded-lg line-clamp-2">
+                                        « {item.comment} »
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-rose-100">
+                                    {item.phone && (
+                                        <a
+                                            href={`tel:${item.phone}`}
+                                            className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800 flex items-center gap-1"
+                                            title="Appeler le client"
+                                        >
+                                            📞 Appeler
+                                        </a>
+                                    )}
+                                    {item.email && (
+                                        <a
+                                            href={`mailto:${item.email}`}
+                                            className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px] hover:bg-slate-200 border border-slate-200 flex items-center gap-1"
+                                            title="Envoyer un e-mail"
+                                        >
+                                            ✉️ Email
+                                        </a>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleFastStatus(item.id, 'contacted')}
+                                        className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px] hover:bg-amber-200 cursor-pointer ml-auto"
+                                    >
+                                        Contacté
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleFastStatus(item.id, 'resolved')}
+                                        className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px] hover:bg-emerald-200 cursor-pointer"
+                                    >
+                                        ✓ Résolu
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="cream-card rounded-2xl p-5">
@@ -1374,80 +1465,246 @@ function DesignSettings({ establishment, onSaved, onToast }) {
     );
 }
 
-function ChannelsView({ questionnaires, selectedId, onSelectId }) {
+function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, onToast }) {
     const selected = questionnaires.find(q => q.id === selectedId) ?? questionnaires[0];
     const [qr, setQr] = useState('');
+    const [highResQr, setHighResQr] = useState('');
+    const [copied, setCopied] = useState(false);
+    const [showPrintModal, setShowPrintModal] = useState(false);
+
     const publicUrl = selected?.public_token ? new URL('/q/' + selected.public_token, location.origin).href : null;
 
     useEffect(() => {
-        setQr('');
-    }, [selected?.id]);
+        if (!publicUrl) {
+            setQr('');
+            setHighResQr('');
+            return;
+        }
+        let active = true;
+        import('qrcode').then(({ default: QRCode }) => {
+            QRCode.toDataURL(publicUrl, { width: 360, margin: 2 }).then(url => {
+                if (active) setQr(url);
+            });
+            QRCode.toDataURL(publicUrl, { width: 1024, margin: 3 }).then(url => {
+                if (active) setHighResQr(url);
+            });
+        });
+        return () => { active = false; };
+    }, [publicUrl]);
 
-    async function generateQr() {
+    async function copyLink() {
         if (!publicUrl) return;
-        const { default: QRCode } = await import('qrcode');
-        setQr(await QRCode.toDataURL(publicUrl, { width: 320, margin: 3 }));
+        try {
+            await navigator.clipboard.writeText(publicUrl);
+            setCopied(true);
+            onToast?.('Lien copié dans le presse-papier !');
+            setTimeout(() => setCopied(false), 2500);
+        } catch {
+            onToast?.('Impossible de copier automatiquement.');
+        }
     }
 
+    const whatsappShareUrl = publicUrl
+        ? `https://api.whatsapp.com/send?text=${encodeURIComponent('Votre avis compte pour nous ! Merci de prendre 30 secondes pour nous noter : ' + publicUrl)}`
+        : null;
+
     return (
-        <div className="space-y-6 max-w-3xl">
+        <div className="space-y-6 max-w-4xl">
             <div>
-                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Choisir les canaux</h1>
-                <p className="text-xs text-gray-500">Partagez votre lien public ou générez un QR code pour vos tables et comptoirs</p>
+                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Diffusion & QR Code</h1>
+                <p className="text-xs text-gray-500">Diffusez votre questionnaire sur vos tables, comptoirs, réseaux ou par message</p>
             </div>
 
-            <div className="cream-card rounded-2xl p-6 space-y-5">
-                <div className="flex items-center gap-3">
-                    <label className="text-xs font-bold text-slate-800">Questionnaire :</label>
-                    <select
-                        value={selected?.id ?? ''}
-                        onChange={e => onSelectId(Number(e.target.value) || null)}
-                        className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold"
-                    >
-                        {questionnaires.map(q => (
-                            <option key={q.id} value={q.id}>{q.draft_title ?? q.title}</option>
-                        ))}
-                    </select>
+            <div className="cream-card rounded-2xl p-6 space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-amber-900/10">
+                    <div className="flex items-center gap-3">
+                        <label className="text-xs font-bold text-slate-800">Questionnaire :</label>
+                        <select
+                            value={selected?.id ?? ''}
+                            onChange={e => onSelectId(Number(e.target.value) || null)}
+                            className="bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                        >
+                            {questionnaires.map(q => (
+                                <option key={q.id} value={q.id}>{q.draft_title ?? q.title} ({STATUS_LABELS[q.status]?.label ?? q.status})</option>
+                            ))}
+                        </select>
+                    </div>
+                    {publicUrl && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" /> En ligne & Actif
+                        </span>
+                    )}
                 </div>
 
                 {publicUrl ? (
-                    <div className="space-y-4">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-800 mb-1.5">Lien public à partager</label>
-                            <div className="flex items-center gap-2">
-                                <input
-                                    readOnly
-                                    value={publicUrl}
-                                    onFocus={e => e.currentTarget.select()}
-                                    className="flex-1 bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-mono"
-                                />
-                                <a href={publicUrl} target="_blank" rel="noreferrer" className="btn-cream-outline px-4 py-2.5 rounded-xl text-xs font-bold">
-                                    Ouvrir ↗
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* Left column: Link & quick actions */}
+                        <div className="lg:col-span-7 space-y-5">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-800 mb-1.5">Lien public du questionnaire</label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        readOnly
+                                        value={publicUrl}
+                                        onFocus={e => e.currentTarget.select()}
+                                        className="flex-1 bg-white border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-mono select-all text-slate-800"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={copyLink}
+                                        className="btn-gold-main px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer"
+                                    >
+                                        {copied ? '✓ Copié !' : '📋 Copier'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                <a
+                                    href={publicUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="btn-cream-outline px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
+                                >
+                                    <span>👁️ Tester le questionnaire</span>
+                                    <span>↗</span>
                                 </a>
+                                {whatsappShareUrl && (
+                                    <a
+                                        href={whatsappShareUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="px-4 py-2 rounded-xl text-xs font-bold bg-[#25D366] text-white hover:bg-[#20ba59] transition-all flex items-center gap-1.5 shadow-sm"
+                                    >
+                                        <span>💬 Partager sur WhatsApp</span>
+                                    </a>
+                                )}
+                            </div>
+
+                            <div className="rounded-2xl p-4 bg-amber-50/60 border border-amber-200/80 space-y-2 text-xs">
+                                <p className="font-bold text-slate-900">💡 Conseil d'utilisation terrain</p>
+                                <p className="text-gray-600 leading-relaxed">
+                                    Placez le QR code au plus près du moment de l'expérience client : sur l'addition, sur chaque table, au comptoir ou sur la carte de fidélité. Le temps de réponse moyen est de 30 secondes !
+                                </p>
                             </div>
                         </div>
 
-                        <div className="pt-2">
+                        {/* Right column: QR Code & Print stand */}
+                        <div className="lg:col-span-5 bg-white border border-amber-200 rounded-2xl p-5 flex flex-col items-center text-center space-y-4 shadow-sm">
+                            <h3 className="font-serif-title text-sm font-bold text-slate-900">QR Code Prêt pour impression</h3>
                             {qr ? (
-                                <div className="flex flex-col items-start gap-3">
-                                    <img src={qr} width="180" height="180" alt="QR Code" className="rounded-2xl border border-amber-300 p-2 bg-white shadow-sm" />
-                                    <a href={qr} download="goulia-qrcode.png" className="btn-gold-main px-5 py-2 rounded-full text-xs font-bold">
-                                        Télécharger le QR code
-                                    </a>
-                                </div>
+                                <img
+                                    src={qr}
+                                    alt="QR Code"
+                                    className="w-44 h-44 rounded-2xl border-2 border-amber-300/80 p-2.5 bg-white shadow-md"
+                                />
                             ) : (
-                                <button type="button" onClick={generateQr} className="btn-dark-gold px-6 py-2.5 rounded-full text-xs font-bold cursor-pointer">
-                                    Générer le QR code
-                                </button>
+                                <div className="w-44 h-44 rounded-2xl bg-amber-50 flex items-center justify-center text-xs text-gray-400">
+                                    Génération du QR...
+                                </div>
                             )}
+
+                            <div className="w-full space-y-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPrintModal(true)}
+                                    className="w-full btn-gold-main py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                                >
+                                    <span>🖨️ Affichette de table (Format A5)</span>
+                                </button>
+                                {highResQr && (
+                                    <a
+                                        href={highResQr}
+                                        download={`goulia-qrcode-${selected.id}.png`}
+                                        className="w-full btn-cream-outline py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 block"
+                                    >
+                                        <span>⬇ Télécharger le QR HD (1024px)</span>
+                                    </a>
+                                )}
+                            </div>
                         </div>
                     </div>
                 ) : (
-                    <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-4">
-                        Publiez d'abord ce questionnaire pour obtenir un lien public et un QR code.
-                    </p>
+                    <div className="text-xs text-amber-900 bg-amber-50/80 border border-amber-200 rounded-2xl p-6 text-center space-y-3">
+                        <p className="font-bold text-sm">Ce questionnaire est actuellement en statut « {STATUS_LABELS[selected?.status]?.label ?? selected?.status} ».</p>
+                        <p className="text-gray-600 max-w-md mx-auto">
+                            Rendez-vous dans la section « Gérer les questions » et cliquez sur <strong>✓ Publier le questionnaire</strong> pour activer son lien public et son QR code.
+                        </p>
+                    </div>
                 )}
             </div>
+
+            {/* PRINT MODAL / CHEVALET DE TABLE */}
+            {showPrintModal && (
+                <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-amber-300 p-6 space-y-6 relative">
+                        <div className="flex items-center justify-between border-b border-amber-100 pb-3 no-print">
+                            <h3 className="font-serif-title text-base font-bold text-slate-900">Kit Chevalet de table</h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowPrintModal(false)}
+                                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        {/* PRINTABLE CARD AREA (Target of print styles) */}
+                        <div
+                            id="printable-stand"
+                            className="rounded-3xl border-2 border-amber-400 p-8 text-center space-y-5 bg-linear-to-b from-amber-50/40 via-white to-amber-50/40 shadow-inner"
+                        >
+                            {establishment?.settings?.logo_url ? (
+                                <img
+                                    src={establishment.settings.logo_url}
+                                    alt={establishment.name}
+                                    className="h-14 mx-auto object-contain"
+                                />
+                            ) : (
+                                <div className="font-serif-title text-xl font-bold text-slate-900">
+                                    {establishment?.name ?? 'GOULIA'}
+                                </div>
+                            )}
+
+                            <div>
+                                <p className="text-[10px] uppercase tracking-widest text-amber-700 font-bold">Votre avis compte énormément</p>
+                                <h4 className="font-serif-title text-lg font-bold text-slate-900 mt-1">
+                                    {establishment?.settings?.tagline || 'Donnez votre avis en 30 secondes'}
+                                </h4>
+                            </div>
+
+                            {qr && (
+                                <div className="p-3 bg-white rounded-2xl border border-amber-300 shadow-md inline-block mx-auto">
+                                    <img src={qr} alt="Scan QR Code" className="w-48 h-48 mx-auto" />
+                                </div>
+                            )}
+
+                            <div className="space-y-1">
+                                <p className="text-xs font-bold text-slate-800">📷 Scannez avec l'appareil photo de votre smartphone</p>
+                                <p className="text-[11px] text-gray-500">Sans inscription · Réponses 100% anonymes ou identifiées</p>
+                            </div>
+                        </div>
+
+                        {/* MODAL ACTIONS */}
+                        <div className="flex items-center justify-end gap-3 pt-2 no-print">
+                            <button
+                                type="button"
+                                onClick={() => setShowPrintModal(false)}
+                                className="btn-cream-outline px-4 py-2 rounded-full text-xs font-bold cursor-pointer"
+                            >
+                                Fermer
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                className="btn-gold-main px-6 py-2 rounded-full text-xs font-bold cursor-pointer flex items-center gap-2"
+                            >
+                                <span>🖨️ Lancer l'impression</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
@@ -1456,7 +1713,11 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
     const [data, setData] = useState(null);
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
+    const [filterType, setFilterType] = useState('all'); // all, critical, comments, contact
+    const [statusFilter, setStatusFilter] = useState('all'); // all, new, contacted, resolved
+    const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
+    const [busyId, setBusyId] = useState(null);
 
     useEffect(() => {
         if (!selectedId) return;
@@ -1464,68 +1725,169 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
         const params = new URLSearchParams({ page: String(page) });
         if (from) params.set('from', from);
         if (to) params.set('to', to);
+        if (filterType !== 'all') params.set('filter', filterType);
+        if (statusFilter !== 'all') params.set('status', statusFilter);
+        if (search.trim()) params.set('search', search.trim());
+
         api(`/questionnaires/${selectedId}/reponses?${params}`)
             .then(res => { if (active) setData(res); })
-            .catch(err => onToast(err.message));
+            .catch(err => onToast?.(err.message));
         return () => { active = false; };
-    }, [selectedId, from, to, page]);
+    }, [selectedId, from, to, filterType, statusFilter, search, page]);
+
+    async function changeItemStatus(submissionId, newStatus) {
+        setBusyId(submissionId);
+        try {
+            await api(`/reponses/${submissionId}/statut`, { status: newStatus });
+            setData(prev => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    data: prev.data.map(item => (item.id === submissionId ? { ...item, status: newStatus } : item)),
+                };
+            });
+            onToast?.(`Statut mis à jour : ${newStatus === 'resolved' ? 'Résolu' : newStatus === 'contacted' ? 'Contacté' : 'Nouveau'}`);
+        } catch (err) {
+            onToast?.(err.message);
+        } finally {
+            setBusyId(null);
+        }
+    }
 
     const csvParams = new URLSearchParams({ csv: '1' });
     if (from) csvParams.set('from', from);
     if (to) csvParams.set('to', to);
+    if (filterType !== 'all') csvParams.set('filter', filterType);
+    if (statusFilter !== 'all') csvParams.set('status', statusFilter);
+    if (search.trim()) csvParams.set('search', search.trim());
 
     return (
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Avis & Commentaires</h1>
-                    <p className="text-xs text-gray-500">Consultez les réponses filtrables et exportez en CSV</p>
+                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Avis & Retours clients</h1>
+                    <p className="text-xs text-gray-500">Traitez et filtrez les avis de vos clients en quelques clics</p>
                 </div>
                 {selectedId && (
                     <a
                         href={`/espace/donnees/questionnaires/${selectedId}/reponses?${csvParams}`}
-                        className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold"
+                        className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
                     >
-                        ⬇ Exporter en CSV
+                        <span>⬇ Exporter les avis (CSV)</span>
                     </a>
                 )}
             </div>
 
-            <div className="cream-card rounded-2xl p-4 flex flex-wrap items-center gap-4">
-                <select
-                    value={selectedId ?? ''}
-                    onChange={e => { setPage(1); onSelectId(Number(e.target.value) || null); }}
-                    className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold"
-                >
-                    {questionnaires.map(q => (
-                        <option key={q.id} value={q.id}>{q.draft_title ?? q.title}</option>
-                    ))}
-                </select>
-                <label className="text-xs font-semibold flex items-center gap-2">
-                    Du <input type="date" value={from} onChange={e => { setPage(1); setFrom(e.target.value); }} className="bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs" />
-                </label>
-                <label className="text-xs font-semibold flex items-center gap-2">
-                    Au <input type="date" value={to} onChange={e => { setPage(1); setTo(e.target.value); }} className="bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs" />
-                </label>
+            {/* FILTERS TOOLBAR */}
+            <div className="cream-card rounded-2xl p-5 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div className="md:col-span-4">
+                        <select
+                            value={selectedId ?? ''}
+                            onChange={e => { setPage(1); onSelectId(Number(e.target.value) || null); }}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs font-bold"
+                        >
+                            {questionnaires.map(q => (
+                                <option key={q.id} value={q.id}>{q.draft_title ?? q.title}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="md:col-span-5">
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={e => { setPage(1); setSearch(e.target.value); }}
+                            placeholder="🔍 Rechercher par mot-clé, nom, email, téléphone..."
+                            className="w-full bg-white border border-amber-200 rounded-xl px-3.5 py-2 text-xs"
+                        />
+                    </div>
+                    <div className="md:col-span-3 flex items-center gap-2">
+                        <input
+                            type="date"
+                            value={from}
+                            onChange={e => { setPage(1); setFrom(e.target.value); }}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1.5 text-[11px]"
+                            title="Date de début"
+                        />
+                        <span className="text-gray-400 text-xs">à</span>
+                        <input
+                            type="date"
+                            value={to}
+                            onChange={e => { setPage(1); setTo(e.target.value); }}
+                            className="w-full bg-white border border-amber-200 rounded-xl px-2 py-1.5 text-[11px]"
+                            title="Date de fin"
+                        />
+                    </div>
+                </div>
+
+                {/* Filter Chips */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-900/10 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-gray-500 font-semibold mr-1">Filtrer par :</span>
+                        {[
+                            { id: 'all', label: 'Tous' },
+                            { id: 'critical', label: '🚨 Alertes (≤ 2/5)' },
+                            { id: 'comments', label: '💬 Avec commentaire' },
+                            { id: 'contact', label: '📞 Avec coordonnées' },
+                        ].map(f => (
+                            <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => { setPage(1); setFilterType(f.id); }}
+                                className={`px-3 py-1 rounded-full font-bold transition-all cursor-pointer ${
+                                    filterType === f.id
+                                        ? 'bg-slate-900 text-amber-300 shadow-xs'
+                                        : 'bg-white border border-amber-200 text-slate-700 hover:bg-amber-50'
+                                }`}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-gray-500 font-semibold mr-1">Statut :</span>
+                        {[
+                            { id: 'all', label: 'Tous' },
+                            { id: 'new', label: 'Nouveaux' },
+                            { id: 'contacted', label: 'Contactés' },
+                            { id: 'resolved', label: 'Résolus' },
+                        ].map(s => (
+                            <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => { setPage(1); setStatusFilter(s.id); }}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                                    statusFilter === s.id
+                                        ? 'bg-amber-600 text-white'
+                                        : 'bg-white/80 border border-amber-200/80 text-gray-600 hover:bg-amber-50'
+                                }`}
+                            >
+                                {s.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
+            {/* RESPONSES CARDS */}
             {data && (
                 <>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Émojis / 5</p>
+                            <p className="text-xs text-gray-500">Moyenne Émojis</p>
                             <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">
                                 {data.metrics.emoji.count ? `${(data.metrics.emoji.sum / data.metrics.emoji.count).toFixed(1)} / 5 (${data.metrics.emoji.count})` : '—'}
                             </p>
                         </div>
                         <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Étoiles / 5</p>
+                            <p className="text-xs text-gray-500">Moyenne Étoiles</p>
                             <p className="font-serif-title text-2xl font-bold text-amber-600 mt-1">
                                 {data.metrics.stars?.count ? `${(data.metrics.stars.sum / data.metrics.stars.count).toFixed(1)} / 5 (${data.metrics.stars.count})` : '—'}
                             </p>
                         </div>
                         <div className="cream-card rounded-2xl p-4">
-                            <p className="text-xs text-gray-500">Notes / 10</p>
+                            <p className="text-xs text-gray-500">Moyenne Notes / 10</p>
                             <p className="font-serif-title text-2xl font-bold text-slate-900 mt-1">
                                 {data.metrics.rating.count ? `${(data.metrics.rating.sum / data.metrics.rating.count).toFixed(1)} / 10 (${data.metrics.rating.count})` : '—'}
                             </p>
@@ -1534,37 +1896,120 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
 
                     <div className="space-y-3">
                         {data.data.length === 0 ? (
-                            <div className="cream-card rounded-2xl p-6 text-center text-xs text-gray-500">Aucune réponse sur cette période.</div>
+                            <div className="cream-card rounded-2xl p-8 text-center text-xs text-gray-500 space-y-2">
+                                <p className="text-base font-bold text-slate-800">Aucun avis correspondant aux critères sélectionnés</p>
+                                <p className="text-gray-400">Essayez de réinitialiser la recherche ou les filtres.</p>
+                            </div>
                         ) : (
-                            data.data.map(row => (
-                                <div key={row.id} className="cream-card rounded-2xl p-5 space-y-2">
-                                    <div className="flex items-center justify-between text-xs text-gray-500 border-b border-amber-900/10 pb-2">
-                                        <span className="font-bold text-slate-800">
-                                            {row.contact ? `${row.contact.first_name ?? ''} ${row.contact.last_name ?? ''}`.trim() || 'Client' : 'Visiteur anonyme'}
-                                            {row.contact?.email ? ` · ${row.contact.email}` : ''}
-                                        </span>
-                                        <span>{row.date} UTC · v{row.version}</span>
-                                    </div>
-                                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-                                        {row.answers.map((a, i) => (
-                                            <div key={i} className="bg-amber-50/40 rounded-xl p-2.5">
-                                                <dt className="font-bold text-slate-800">{a.question}</dt>
-                                                <dd className="text-gray-600 mt-0.5">{a.answer}</dd>
+                            data.data.map(row => {
+                                const currentStatus = row.status ?? 'new';
+                                return (
+                                    <div
+                                        key={row.id}
+                                        className={`cream-card rounded-2xl p-5 space-y-3 transition-all ${
+                                            row.is_critical && currentStatus !== 'resolved'
+                                                ? 'border-2 border-rose-300 bg-linear-to-r from-rose-50/40 to-white'
+                                                : ''
+                                        }`}
+                                    >
+                                        {/* Card Header */}
+                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-amber-900/10 text-xs">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="font-bold text-slate-900 text-sm">
+                                                    {row.contact ? `${row.contact.first_name ?? ''} ${row.contact.last_name ?? ''}`.trim() || 'Client' : 'Visiteur anonyme'}
+                                                </span>
+                                                {row.is_critical && (
+                                                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px] border border-rose-200">
+                                                        🚨 Alerte critique
+                                                    </span>
+                                                )}
+                                                <span className="text-gray-400 text-[11px]">{row.date} UTC · v{row.version}</span>
                                             </div>
-                                        ))}
-                                    </dl>
-                                </div>
-                            ))
+
+                                            {/* Status Selector + Contact Quick Actions */}
+                                            <div className="flex items-center gap-2 self-start sm:self-auto">
+                                                {row.contact?.phone && (
+                                                    <>
+                                                        <a
+                                                            href={`tel:${row.contact.phone}`}
+                                                            className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-bold text-[11px] hover:bg-slate-800"
+                                                            title="Appeler"
+                                                        >
+                                                            📞 {row.contact.phone}
+                                                        </a>
+                                                        <a
+                                                            href={`https://api.whatsapp.com/send?phone=${row.contact.phone.replace(/[^0-9]/g, '')}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="px-2.5 py-1 rounded-full bg-[#25D366] text-white font-bold text-[11px] hover:bg-[#20ba59]"
+                                                            title="Ouvrir WhatsApp"
+                                                        >
+                                                            💬 WhatsApp
+                                                        </a>
+                                                    </>
+                                                )}
+                                                {row.contact?.email && (
+                                                    <a
+                                                        href={`mailto:${row.contact.email}`}
+                                                        className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px] hover:bg-slate-200 border border-slate-200"
+                                                        title="Envoyer un email"
+                                                    >
+                                                        ✉️
+                                                    </a>
+                                                )}
+
+                                                {/* Status Dropdown Pill */}
+                                                <select
+                                                    value={currentStatus}
+                                                    disabled={busyId === row.id}
+                                                    onChange={e => changeItemStatus(row.id, e.target.value)}
+                                                    className={`rounded-full px-3 py-1 font-bold text-[11px] cursor-pointer border ${
+                                                        currentStatus === 'resolved'
+                                                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                                            : currentStatus === 'contacted'
+                                                            ? 'bg-amber-100 text-amber-800 border-amber-300'
+                                                            : 'bg-rose-100 text-rose-800 border-rose-300'
+                                                    }`}
+                                                >
+                                                    <option value="new">🚨 À traiter</option>
+                                                    <option value="contacted">📞 Contacté</option>
+                                                    <option value="resolved">✓ Résolu</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        {/* Answers List */}
+                                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
+                                            {row.answers.map((a, i) => (
+                                                <div key={i} className="bg-amber-50/50 rounded-xl p-3 border border-amber-200/60">
+                                                    <dt className="font-bold text-slate-800">{a.question}</dt>
+                                                    <dd className="text-gray-700 mt-1 font-semibold">{a.answer}</dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    </div>
+                                );
+                            })
                         )}
                     </div>
 
                     {data.last_page > 1 && (
-                        <div className="flex items-center justify-between text-xs">
-                            <button type="button" disabled={data.current_page <= 1} onClick={() => setPage(p => p - 1)} className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer">
+                        <div className="flex items-center justify-between text-xs pt-2">
+                            <button
+                                type="button"
+                                disabled={data.current_page <= 1}
+                                onClick={() => setPage(p => p - 1)}
+                                className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer"
+                            >
                                 ‹ Précédent
                             </button>
                             <span>Page {data.current_page} / {data.last_page}</span>
-                            <button type="button" disabled={data.current_page >= data.last_page} onClick={() => setPage(p => p + 1)} className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer">
+                            <button
+                                type="button"
+                                disabled={data.current_page >= data.last_page}
+                                onClick={() => setPage(p => p + 1)}
+                                className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer"
+                            >
                                 Suivant ›
                             </button>
                         </div>
@@ -1577,54 +2022,149 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
 
 function ClientsView({ establishment, onToast }) {
     const [data, setData] = useState(null);
+    const [search, setSearch] = useState('');
     const [page, setPage] = useState(1);
 
     useEffect(() => {
         if (!establishment) return;
         let active = true;
-        api(`/etablissements/${establishment.id}/clients?page=${page}`)
+        const params = new URLSearchParams({ page: String(page) });
+        if (search.trim()) params.set('search', search.trim());
+        api(`/etablissements/${establishment.id}/clients?${params}`)
             .then(res => { if (active) setData(res); })
-            .catch(err => onToast(err.message));
+            .catch(err => onToast?.(err.message));
         return () => { active = false; };
-    }, [establishment?.id, page]);
+    }, [establishment?.id, search, page]);
 
     return (
         <div className="space-y-6">
-            <div>
-                <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Clients</h1>
-                <p className="text-xs text-gray-500">Coordonnées laissées volontairement par vos clients</p>
-            </div>
-
-            <div className="cream-card rounded-2xl overflow-hidden">
-                {!data?.data?.length ? (
-                    <p className="p-6 text-xs text-gray-500 text-center">Aucun client enregistré pour le moment.</p>
-                ) : (
-                    <table className="w-full text-left text-xs">
-                        <thead className="bg-amber-50/80 border-b border-amber-200/70 text-slate-800">
-                            <tr>
-                                <th className="p-3.5 font-bold">Nom complet</th>
-                                <th className="p-3.5 font-bold">Téléphone</th>
-                                <th className="p-3.5 font-bold">Email</th>
-                                <th className="p-3.5 font-bold">Questionnaire</th>
-                                <th className="p-3.5 font-bold">Date (UTC)</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-amber-900/10">
-                            {data.data.map(row => (
-                                <tr key={row.id} className="hover:bg-amber-50/30">
-                                    <td className="p-3.5 font-semibold text-slate-900">
-                                        {`${row.contact.first_name ?? ''} ${row.contact.last_name ?? ''}`.trim() || '—'}
-                                    </td>
-                                    <td className="p-3.5">{row.contact.phone || '—'}</td>
-                                    <td className="p-3.5">{row.contact.email || '—'}</td>
-                                    <td className="p-3.5">{row.questionnaire}</td>
-                                    <td className="p-3.5 text-gray-500">{row.submitted_at}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="font-serif-title text-2xl sm:text-3xl font-bold text-slate-900">Clients & Contacts</h1>
+                    <p className="text-xs text-gray-500">Coordonnées et profils de vos clients collectés lors des questionnaires</p>
+                </div>
+                {establishment && (
+                    <a
+                        href={`/espace/donnees/etablissements/${establishment.id}/export`}
+                        className="btn-gold-main px-5 py-2.5 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                        title="Télécharger toutes les données clients au format CSV"
+                    >
+                        <span>⬇ Export CSV complet</span>
+                    </a>
                 )}
             </div>
+
+            {/* SEARCH BAR */}
+            <div className="cream-card rounded-2xl p-4">
+                <input
+                    type="search"
+                    value={search}
+                    onChange={e => { setPage(1); setSearch(e.target.value); }}
+                    placeholder="🔍 Rechercher un client par nom, prénom, email ou téléphone..."
+                    className="w-full bg-white border border-amber-200 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:border-amber-500"
+                />
+            </div>
+
+            <div className="cream-card rounded-2xl overflow-hidden shadow-sm">
+                {!data?.data?.length ? (
+                    <div className="p-8 text-center text-xs text-gray-500 space-y-1">
+                        <p className="font-bold text-slate-800 text-sm">Aucun client trouvé</p>
+                        <p>Les coordonnées s'affichent dès qu'un client remplit l'étape finale du questionnaire.</p>
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                            <thead className="bg-amber-50/80 border-b border-amber-200/70 text-slate-800">
+                                <tr>
+                                    <th className="p-3.5 font-bold">Client</th>
+                                    <th className="p-3.5 font-bold">Téléphone</th>
+                                    <th className="p-3.5 font-bold">Email</th>
+                                    <th className="p-3.5 font-bold">Questionnaire</th>
+                                    <th className="p-3.5 font-bold">Date</th>
+                                    <th className="p-3.5 font-bold text-right">Actions rapides</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-amber-900/10">
+                                {data.data.map(row => {
+                                    const fullName = `${row.contact?.first_name ?? ''} ${row.contact?.last_name ?? ''}`.trim() || 'Client sans nom';
+                                    const initials = `${(row.contact?.first_name?.[0] ?? '').toUpperCase()}${(row.contact?.last_name?.[0] ?? '').toUpperCase()}` || '👤';
+                                    return (
+                                        <tr key={row.id} className="hover:bg-amber-50/30 transition-colors">
+                                            <td className="p-3.5 font-semibold text-slate-900">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-xs shrink-0">
+                                                        {initials}
+                                                    </span>
+                                                    <span>{fullName}</span>
+                                                </div>
+                                            </td>
+                                            <td className="p-3.5 font-mono">{row.contact?.phone || '—'}</td>
+                                            <td className="p-3.5">{row.contact?.email || '—'}</td>
+                                            <td className="p-3.5 text-gray-700">{row.questionnaire}</td>
+                                            <td className="p-3.5 text-gray-500 text-[11px]">{row.submitted_at}</td>
+                                            <td className="p-3.5 text-right">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    {row.contact?.phone && (
+                                                        <>
+                                                            <a
+                                                                href={`tel:${row.contact.phone}`}
+                                                                className="px-2.5 py-1 rounded-full bg-slate-900 text-white font-bold text-[10px] hover:bg-slate-800"
+                                                                title="Appeler"
+                                                            >
+                                                                📞 Appeler
+                                                            </a>
+                                                            <a
+                                                                href={`https://api.whatsapp.com/send?phone=${row.contact.phone.replace(/[^0-9]/g, '')}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="px-2.5 py-1 rounded-full bg-[#25D366] text-white font-bold text-[10px] hover:bg-[#20ba59]"
+                                                                title="WhatsApp"
+                                                            >
+                                                                💬 WhatsApp
+                                                            </a>
+                                                        </>
+                                                    )}
+                                                    {row.contact?.email && (
+                                                        <a
+                                                            href={`mailto:${row.contact.email}`}
+                                                            className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-bold text-[10px] hover:bg-slate-200 border border-slate-200"
+                                                            title="Email"
+                                                        >
+                                                            ✉️ Email
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {data?.last_page > 1 && (
+                <div className="flex items-center justify-between text-xs pt-2">
+                    <button
+                        type="button"
+                        disabled={data.current_page <= 1}
+                        onClick={() => setPage(p => p - 1)}
+                        className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer"
+                    >
+                        ‹ Précédent
+                    </button>
+                    <span>Page {data.current_page} / {data.last_page}</span>
+                    <button
+                        type="button"
+                        disabled={data.current_page >= data.last_page}
+                        onClick={() => setPage(p => p + 1)}
+                        className="btn-cream-outline px-4 py-2 rounded-full font-bold cursor-pointer"
+                    >
+                        Suivant ›
+                    </button>
+                </div>
+            )}
         </div>
     );
 }
@@ -1960,6 +2500,7 @@ function Workspace() {
                             questionnaires={questionnaires}
                             onSelectQuestionnaire={selectQuestionnaire}
                             onNavigate={navigate}
+                            onToast={showToast}
                         />
                     ) : section === 'questions' ? (
                         <QuestionBuilder
@@ -1976,7 +2517,13 @@ function Workspace() {
                     ) : section === 'design' ? (
                         <DesignSettings establishment={establishment} onSaved={() => load()} onToast={showToast} />
                     ) : section === 'channels' ? (
-                        <ChannelsView questionnaires={questionnaires} selectedId={selectedQuestionnaireId} onSelectId={selectQuestionnaire} />
+                        <ChannelsView
+                            establishment={establishment}
+                            questionnaires={questionnaires}
+                            selectedId={selectedQuestionnaireId}
+                            onSelectId={selectQuestionnaire}
+                            onToast={showToast}
+                        />
                     ) : section === 'responses' ? (
                         <ResponsesView questionnaires={questionnaires} selectedId={selectedQuestionnaireId} onSelectId={selectQuestionnaire} onToast={showToast} />
                     ) : section === 'clients' ? (

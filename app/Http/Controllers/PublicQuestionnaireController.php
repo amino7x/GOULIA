@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -64,13 +65,36 @@ class PublicQuestionnaireController extends Controller
             $comments = $this->cleanComments($questions, $data['comments'] ?? []);
             $contact = $this->cleanContact($data['contact'] ?? null);
 
+            $isCritical = false;
+            foreach ($questions as $q) {
+                $val = $answers[$q['id']] ?? null;
+                if (is_int($val)) {
+                    if ((isset($q['icons']) || isset($q['stars']) || ($q['editorType'] ?? null) === 'stars') && $val <= 2) {
+                        $isCritical = true;
+                        break;
+                    }
+                    if (($q['type'] === 'single' && ($q['choices'] ?? []) === range(1, 10)) && $val <= 4) {
+                        $isCritical = true;
+                        break;
+                    }
+                }
+                if ((($q['editorType'] ?? null) === 'boolean' || ($q['values'] ?? []) === ['yes', 'no']) && $val === 'no') {
+                    $isCritical = true;
+                    break;
+                }
+            }
+
             DB::table('submissions')->insert([
                 'questionnaire_version_id' => $current->id,
                 'submission_key' => $key,
+                'status' => 'new',
+                'is_critical' => $isCritical,
                 'answers' => json_encode($answers, JSON_THROW_ON_ERROR),
                 'comments' => $comments ? json_encode($comments, JSON_THROW_ON_ERROR) : null,
                 'contact' => $contact ? json_encode($contact, JSON_THROW_ON_ERROR) : null,
             ]);
+
+            Cache::forget("est_{$questionnaire->establishment_id}_stats");
         });
 
         return response()->json(['saved' => true]);

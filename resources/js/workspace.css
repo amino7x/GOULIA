@@ -83,6 +83,32 @@ body {
     box-shadow: 0 4px 12px rgba(212, 175, 55, 0.16);
 }
 
+@media print {
+    body * {
+        visibility: hidden !important;
+    }
+    #printable-stand, #printable-stand * {
+        visibility: visible !important;
+    }
+    #printable-stand {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        z-index: 99999 !important;
+    }
+    .no-print {
+        display: none !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         transition: none !important;
