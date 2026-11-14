@@ -843,19 +843,46 @@ function QuestionBuilder({
                     </div>
                 </div>
                 {detail && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <a
                             href={`/espace/donnees/questionnaires/${detail.id}/apercu`}
                             target="_blank"
                             rel="noreferrer"
-                            className="btn-cream-outline px-4 py-2 rounded-full text-xs font-bold"
+                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1"
                         >
-                            👁️ Aperçu du questionnaire
+                            <span>👁️ Aperçu</span>
+                            <span>↗</span>
                         </a>
                         {canWrite && (
-                            <button type="button" onClick={duplicateCurrent} disabled={busy} className="btn-cream-outline px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
-                                Dupliquer
-                            </button>
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={saveDraft}
+                                    disabled={busy}
+                                    className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    title="Enregistrer le brouillon"
+                                >
+                                    💾 Sauvegarder
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => changeStatus('published')}
+                                    disabled={busy}
+                                    className="btn-gold-main px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    title="Publier les questions"
+                                >
+                                    ✓ Publier
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={duplicateCurrent}
+                                    disabled={busy}
+                                    className="btn-cream-outline px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                                    title="Dupliquer"
+                                >
+                                    Dupliquer
+                                </button>
+                            </>
                         )}
                     </div>
                 )}
@@ -2303,6 +2330,7 @@ function Workspace() {
     const [selectedQuestionnaireId, setSelectedQuestionnaireId] = useState(initialRoute.qId);
     const [section, setSection] = useState(initialRoute.section);
     const [toast, setToast] = useState('');
+    const [alertCount, setAlertCount] = useState(0);
 
     function showToast(msg) {
         setToast(msg);
@@ -2319,6 +2347,13 @@ function Workspace() {
     function selectQuestionnaire(qId) {
         setSelectedQuestionnaireId(qId);
         writeHash(section, qId);
+    }
+
+    function switchEstablishment(id) {
+        setEstablishmentId(id);
+        api(`/etablissements/${id}/statistiques`)
+            .then(s => setAlertCount(s.pending_critical_count ?? 0))
+            .catch(() => {});
     }
 
     useEffect(() => {
@@ -2340,7 +2375,15 @@ function Workspace() {
             const data = await api('/');
             setSession(data);
             const firstEst = data.establishments[0]?.id ?? null;
-            setEstablishmentId(prev => (data.establishments.some(e => e.id === prev) ? prev : firstEst));
+            const targetEst = data.establishments.some(e => e.id === establishmentId) ? establishmentId : firstEst;
+            setEstablishmentId(targetEst);
+
+            if (targetEst) {
+                api(`/etablissements/${targetEst}/statistiques`)
+                    .then(s => setAlertCount(s.pending_critical_count ?? 0))
+                    .catch(() => {});
+            }
+
             if (preferredQId !== undefined) {
                 setSelectedQuestionnaireId(preferredQId);
                 writeHash(section, preferredQId);
@@ -2371,6 +2414,7 @@ function Workspace() {
     const establishment = session.establishments.find(e => e.id === establishmentId) ?? session.establishments[0];
     const questionnaires = session.questionnaires.filter(q => q.establishment_id === establishment?.id);
     const canWrite = establishment && ['owner', 'manager'].includes(establishment.role);
+    const publishedToken = questionnaires.find(q => q.status === 'published')?.public_token ?? null;
 
     const navItems = [
         { id: 'dashboard', label: 'Tableau de bord', icon: '🏠' },
@@ -2411,11 +2455,18 @@ function Workspace() {
                                         <span>{item.icon}</span>
                                         <span>{item.label}</span>
                                     </span>
-                                    {item.id === 'questions' && questionnaires.length > 0 && (
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
-                                            {questionnaires.length}
-                                        </span>
-                                    )}
+                                    <span className="flex items-center gap-1.5">
+                                        {item.id === 'questions' && questionnaires.length > 0 && (
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                                                {questionnaires.length}
+                                            </span>
+                                        )}
+                                        {item.id === 'responses' && alertCount > 0 && (
+                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500 text-white animate-pulse shadow-xs">
+                                                {alertCount}
+                                            </span>
+                                        )}
+                                    </span>
                                 </button>
                             ))}
                     </nav>
@@ -2442,20 +2493,20 @@ function Workspace() {
 
             {/* MAIN CONTENT */}
             <div className="flex-1 flex flex-col min-w-0 cream-dashboard-bg">
-                <header className="h-16 px-6 border-b border-amber-900/10 flex items-center justify-between bg-white/60 backdrop-blur-md sticky top-0 z-30">
+                <header className="h-16 px-6 border-b border-amber-900/10 flex items-center justify-between bg-white/70 backdrop-blur-md sticky top-0 z-30">
                     <div className="flex items-center gap-3">
                         {session.establishments.length > 1 ? (
                             <select
                                 value={establishment?.id ?? ''}
-                                onChange={e => setEstablishmentId(Number(e.target.value))}
-                                className="bg-white border border-amber-200 rounded-full px-4 py-1.5 text-xs font-bold text-slate-900"
+                                onChange={e => switchEstablishment(Number(e.target.value))}
+                                className="bg-white border border-amber-200 rounded-full px-4 py-1.5 text-xs font-bold text-slate-900 shadow-2xs"
                             >
                                 {session.establishments.map(est => (
                                     <option key={est.id} value={est.id}>{est.name}</option>
                                 ))}
                             </select>
                         ) : (
-                            <div className="flex items-center gap-2 bg-white border border-amber-200 rounded-full px-3.5 py-1.5 shadow-sm">
+                            <div className="flex items-center gap-2 bg-white border border-amber-200/80 rounded-full px-3.5 py-1.5 shadow-2xs">
                                 {establishment?.settings?.logo_url && (
                                     <img src={establishment.settings.logo_url} alt="" className="w-5 h-5 rounded-full object-cover" />
                                 )}
@@ -2468,28 +2519,68 @@ function Workspace() {
                                 <span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full">Actif</span>
                             </div>
                         )}
+
+                        {/* TIME SAVER: QUICK LINK TO TEST PUBLISHED SURVEY */}
+                        {publishedToken && (
+                            <a
+                                href={`/q/${publishedToken}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300 transition-colors shadow-2xs"
+                                title="Tester le questionnaire public dans un nouvel onglet"
+                            >
+                                <span>👁️ Tester le questionnaire</span>
+                                <span className="text-[10px]">↗</span>
+                            </a>
+                        )}
+
+                        {/* TIME SAVER: QUICK NOTIFICATION OF PENDING REVIEWS */}
+                        {alertCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => navigate('responses')}
+                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 text-rose-800 text-xs font-bold border border-rose-300 hover:bg-rose-100 transition-colors cursor-pointer animate-pulse"
+                                title="Voir les avis critiques en attente"
+                            >
+                                <span>🚨 {alertCount} avis à traiter</span>
+                            </button>
+                        )}
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        {/* Mobile nav fallback */}
-                        <select
-                            value={section}
-                            onChange={e => navigate(e.target.value)}
-                            className="md:hidden bg-white border border-amber-200 rounded-full px-3 py-1.5 text-xs font-bold"
-                        >
-                            {navItems
-                                .filter(item => !item.ownerOnly || establishment?.role === 'owner')
-                                .map(i => <option key={i.id} value={i.id}>{i.label}</option>)}
-                        </select>
+                    <div className="flex items-center gap-2.5">
                         <button
                             type="button"
                             onClick={async () => { await api('/deconnexion', {}); setSession(null); }}
-                            className="btn-cream-outline px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                            className="btn-cream-outline px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition-colors"
                         >
                             Déconnexion
                         </button>
                     </div>
                 </header>
+
+                {/* TIME SAVER: SLEEK MOBILE/TABLET NAVIGATION TABS (REPLACES NATIVE DROPDOWN SELECT) */}
+                <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2 bg-white/90 backdrop-blur-md border-b border-amber-900/10 sticky top-16 z-20 no-scrollbar">
+                    {navItems
+                        .filter(item => !item.ownerOnly || establishment?.role === 'owner')
+                        .map(item => (
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => navigate(item.id)}
+                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                                    section === item.id
+                                        ? 'bg-slate-900 text-amber-300 shadow-sm'
+                                        : 'bg-amber-50/50 text-slate-700 border border-amber-200/60 hover:bg-amber-100/50'
+                                }`}
+                            >
+                                <span>{item.icon}</span>
+                                <span>{item.label}</span>
+                                {item.id === 'responses' && alertCount > 0 && (
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                                )}
+                            </button>
+                        ))}
+                </div>
 
                 <main className="p-6 lg:p-8 max-w-7xl mx-auto w-full">
                     {!establishment ? (
