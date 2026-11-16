@@ -1,16 +1,33 @@
 @import 'tailwindcss';
 
+/* Palette luxe : champagne gold / ink navy / ivoire (style Stripe, Linear, Mercury) */
+@theme {
+    --color-amber-50: #faf6ee;
+    --color-amber-100: #f3ead7;
+    --color-amber-200: #e6d5ae;
+    --color-amber-300: #d9bf84;
+    --color-amber-400: #cfae66;
+    --color-amber-500: #c19a4b;
+    --color-amber-600: #a67f35;
+    --color-amber-700: #85652a;
+    --color-amber-800: #664d22;
+    --color-amber-900: #4a381b;
+    --color-slate-900: #0b1220;
+    --color-slate-800: #141c2e;
+    --color-slate-700: #2a3448;
+}
+
 :root {
-    --gold-primary: #d4af37;
-    --gold-dark: #b8860b;
-    --gold-light: #fef9e7;
+    --gold-primary: #c9a45c;
+    --gold-dark: #9c7a32;
+    --gold-light: #faf6ee;
     --font-serif: 'Playfair Display', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 body {
     font-family: var(--font-sans);
-    background-color: #fbf9f4;
+    background-color: #f6f4ef;
     color: #0f172a;
     margin: 0;
     -webkit-font-smoothing: antialiased;
@@ -22,81 +39,121 @@ body {
     letter-spacing: -0.01em;
 }
 
+/* SIDEBAR LUXE - Deep midnight obsidian with gold accents */
 .sidebar-luxe {
-    background: linear-gradient(180deg, #090c14 0%, #04060a 100%);
-    border-right: 1px solid rgba(212, 175, 55, 0.18);
+    background: linear-gradient(180deg, #0e1628 0%, #070b15 100%);
+    border-right: 1px solid rgba(201, 164, 92, 0.16);
 }
 
 .nav-item-active {
-    background: linear-gradient(90deg, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0.04) 100%);
-    border-left: 3px solid #d4af37;
-    color: #ffffff;
-    box-shadow: inset 1px 0 0 rgba(212, 175, 55, 0.4);
+    background: linear-gradient(90deg, rgba(201, 164, 92, 0.20) 0%, rgba(201, 164, 92, 0.03) 100%);
+    border-left: 3px solid #c9a45c;
+    color: #ffffff !important;
+    box-shadow: inset 1px 0 0 rgba(201, 164, 92, 0.4);
 }
 
 .cream-dashboard-bg {
-    background: radial-gradient(circle at 50% 0%, #ffffff 0%, #faf6ec 100%);
-    min-height: calc(100vh - 4rem);
+    background: radial-gradient(circle at 50% 0%, #ffffff 0%, #f3f0e8 100%);
+    min-height: calc(100vh - 3.5rem);
 }
 
+/* PREMIUM CARDS */
 .cream-card {
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(212, 175, 55, 0.22);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02);
-    backdrop-filter: blur(12px);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background: #ffffff;
+    border: 1px solid rgba(201, 164, 92, 0.22);
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.04), 0 1px 4px -1px rgba(15, 23, 42, 0.02);
+    border-radius: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .cream-card:hover {
-    border-color: rgba(212, 175, 55, 0.38);
+    border-color: rgba(201, 164, 92, 0.38);
 }
 
 .question-card-selected {
-    border: 2px solid #d4af37 !important;
-    background: linear-gradient(145deg, rgba(254, 243, 199, 0.5) 0%, rgba(255, 255, 255, 0.9) 100%) !important;
-    box-shadow: 0 4px 20px rgba(212, 175, 55, 0.18) !important;
+    border: 2px solid #c9a45c !important;
+    background: linear-gradient(145deg, rgba(243, 234, 215, 0.55) 0%, #ffffff 100%) !important;
+    box-shadow: 0 4px 18px rgba(201, 164, 92, 0.16) !important;
 }
 
+/* BUTTONS */
 .btn-gold-main {
-    background: linear-gradient(135deg, #d4af37 0%, #b8860b 100%);
+    background: linear-gradient(135deg, #c9a45c 0%, #9c7a32 100%);
     color: #ffffff;
-    box-shadow: 0 4px 15px rgba(184, 134, 11, 0.28);
+    box-shadow: 0 3px 12px rgba(156, 122, 50, 0.25);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-gold-main:hover:not(:disabled) {
-    box-shadow: 0 6px 20px rgba(184, 134, 11, 0.42);
+    box-shadow: 0 5px 18px rgba(156, 122, 50, 0.38);
     transform: translateY(-1px);
 }
 
 .btn-dark-gold {
-    background: linear-gradient(135deg, #0f1422 0%, #060910 100%);
-    border: 1px solid #d4af37;
+    background: linear-gradient(135deg, #141c2e 0%, #0a101d 100%);
+    border: 1px solid #c9a45c;
     color: #ffffff;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-dark-gold:hover:not(:disabled) {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), 0 0 15px rgba(212, 175, 55, 0.3);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.32), 0 0 12px rgba(201, 164, 92, 0.25);
     transform: translateY(-1px);
 }
 
 .btn-cream-outline {
     background: #ffffff;
-    border: 1.5px solid rgba(212, 175, 55, 0.55);
+    border: 1px solid rgba(201, 164, 92, 0.45);
     color: #0f172a;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-cream-outline:hover:not(:disabled) {
-    background: #fefce8;
-    border-color: #d4af37;
-    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.16);
+    background: #faf6ee;
+    border-color: #c9a45c;
+    box-shadow: 0 3px 10px rgba(201, 164, 92, 0.14);
     transform: translateY(-1px);
 }
 
-/* Hide scrollbar for clean horizontal tabs */
+/* BADGES */
+.badge-gold {
+    background-color: #f6eed8;
+    color: #6f5424;
+    border: 1px solid #e9d9a8;
+}
+
+.badge-emerald {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.badge-rose {
+    background-color: #ffe4e6;
+    color: #9f1239;
+    border: 1px solid #fecdd3;
+}
+
+.badge-slate {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+.badge-sky {
+    background-color: #e0f2fe;
+    color: #075985;
+    border: 1px solid #bae6fd;
+}
+
+.badge-orange {
+    background-color: #ffedd5;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+/* HIDE SCROLLBAR */
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
@@ -105,6 +162,7 @@ body {
     scrollbar-width: none;
 }
 
+/* PRINT MEDIA */
 @media print {
     body * {
         visibility: hidden !important;
@@ -137,3 +195,4 @@ body {
         animation: none !important;
     }
 }
+
