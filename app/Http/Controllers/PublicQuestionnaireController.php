@@ -45,7 +45,9 @@ class PublicQuestionnaireController extends Controller
             'contact.email' => ['nullable', 'email', 'max:160'],
         ]);
 
-        DB::transaction(function () use ($token, $data) {
+        $questionnaire = null;
+        $isCritical = false;
+        DB::transaction(function () use ($token, $data, &$questionnaire, &$isCritical) {
             $questionnaire = $this->published($token, lock: true);
             $version = DB::table('questionnaire_versions')
                 ->where('questionnaire_id', $questionnaire->id)
@@ -94,10 +96,23 @@ class PublicQuestionnaireController extends Controller
                 'contact' => $contact ? json_encode($contact, JSON_THROW_ON_ERROR) : null,
             ]);
 
-            Cache::forget("est_{$questionnaire->establishment_id}_stats");
+            WorkspaceController::forgetStatsCache($questionnaire->establishment_id);
         });
 
-        return response()->json(['saved' => true]);
+        $googleUrl = null;
+        if ($questionnaire && ! $isCritical) {
+            $est = DB::table('establishments')->where('id', $questionnaire->establishment_id)->first(['settings']);
+            $settings = json_decode($est->settings ?? '{}', true) ?: [];
+            $integrations = $settings['integrations'] ?? [];
+            if (! empty($integrations['google_redirect_enabled']) && ! empty($integrations['google_review_url'])) {
+                $googleUrl = $integrations['google_review_url'];
+            }
+        }
+
+        return response()->json([
+            'saved' => true,
+            'google_review_url' => $googleUrl,
+        ]);
     }
 
     private function published(string $token, bool $lock = false): object

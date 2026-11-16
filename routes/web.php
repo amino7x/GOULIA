@@ -26,6 +26,8 @@ Route::prefix('/espace/donnees')->controller(WorkspaceController::class)->group(
         Route::get('/etablissements/{establishment}/clients', 'clients')->whereNumber('establishment');
         Route::get('/etablissements/{establishment}/export', 'exportEstablishmentCsv')->whereNumber('establishment');
         Route::post('/reponses/{submission}/statut', 'updateSubmissionStatus')->whereNumber('submission');
+        Route::post('/securite/mot-de-passe', [EstablishmentController::class, 'updatePassword']);
+        Route::post('/securite/sessions', [EstablishmentController::class, 'revokeSessions']);
         Route::get('/devmeca', [EstablishmentController::class, 'platform']);
         Route::post('/devmeca/{establishment}', [EstablishmentController::class, 'platformStatus'])->whereNumber('establishment');
         Route::get('/', 'index');

@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class EstablishmentController extends Controller
 {
@@ -19,9 +20,26 @@ class EstablishmentController extends Controller
             $settings['logo_url'] = '/storage/' . ltrim($settings['logo_path'], '/');
         }
 
+        $responsesThisMonth = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+            ->where('q.establishment_id', $establishment)
+            ->where('s.submitted_at', '>=', now()->startOfMonth())
+            ->count();
+
+        $totalResponses = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+            ->where('q.establishment_id', $establishment)
+            ->count();
+
         return response()->json([
             'name' => $record->name,
             'settings' => $settings,
+            'usage' => [
+                'responses_this_month' => $responsesThisMonth,
+                'total_responses' => $totalResponses,
+            ],
             'members' => DB::table('establishment_members as m')->join('users', 'users.id', '=', 'm.user_id')
                 ->where('m.establishment_id', $establishment)->orderBy('users.name')
                 ->get(['users.id', 'users.name', 'users.email', 'm.role']),
@@ -33,20 +51,52 @@ class EstablishmentController extends Controller
         $record = $this->owned($request, $establishment);
         $current = json_decode($record->settings ?? '{}', true, flags: JSON_THROW_ON_ERROR);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:160'],
-            'primary' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'secondary' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
-            'theme' => ['required', Rule::in(['light', 'dark'])],
-            'timezone' => ['required', 'timezone'],
+            'name' => ['sometimes', 'required', 'string', 'max:160'],
+            'primary' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'secondary' => ['sometimes', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'theme' => ['sometimes', 'required', Rule::in(['light', 'dark'])],
+            'timezone' => ['sometimes', 'required', 'timezone'],
             'tagline' => ['nullable', 'string', 'max:120'],
             'collect_contact' => ['nullable', 'boolean'],
+            'contact_email' => ['nullable', 'email', 'max:160'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'currency' => ['nullable', 'string', 'max:20'],
+            'notifications' => ['nullable', 'array'],
+            'notifications.alert_negative_enabled' => ['nullable', 'boolean'],
+            'notifications.alert_threshold' => ['nullable', 'integer', 'min:1', 'max:4'],
+            'notifications.alert_emails' => ['nullable', 'string', 'max:500'],
+            'notifications.digest_frequency' => ['nullable', Rule::in(['none', 'daily', 'weekly'])],
+            'notifications.sms_alerts_enabled' => ['nullable', 'boolean'],
+            'notifications.sms_phone' => ['nullable', 'string', 'max:40'],
+            'notifications.sound_enabled' => ['nullable', 'boolean'],
+            'integrations' => ['nullable', 'array'],
+            'integrations.google_redirect_enabled' => ['nullable', 'boolean'],
+            'integrations.google_min_rating' => ['nullable', 'integer', 'min:3', 'max:5'],
+            'integrations.google_place_id' => ['nullable', 'string', 'max:120'],
+            'integrations.google_review_url' => ['nullable', 'url', 'max:500'],
+            'integrations.webhook_enabled' => ['nullable', 'boolean'],
+            'integrations.webhook_url' => ['nullable', 'url', 'max:500'],
+            'integrations.api_key' => ['nullable', 'string', 'max:120'],
+            'security_prefs' => ['nullable', 'array'],
+            'security_prefs.two_factor_enabled' => ['nullable', 'boolean'],
+            'security_prefs.session_timeout_minutes' => ['nullable', 'integer', 'min:15', 'max:1440'],
         ]);
 
-        $settings = array_merge($current, array_diff_key($data, ['name' => true]));
-        $settings['collect_contact'] = (bool) ($data['collect_contact'] ?? $current['collect_contact'] ?? false);
+        $patch = array_diff_key($data, ['name' => true]);
+        foreach (['notifications', 'integrations', 'security_prefs'] as $nestedKey) {
+            if (isset($patch[$nestedKey]) && is_array($patch[$nestedKey])) {
+                $patch[$nestedKey] = array_merge($current[$nestedKey] ?? [], $patch[$nestedKey]);
+            }
+        }
+
+        $settings = array_merge($current, $patch);
+        if (array_key_exists('collect_contact', $data)) {
+            $settings['collect_contact'] = (bool) $data['collect_contact'];
+        }
 
         DB::table('establishments')->where('id', $establishment)->update([
-            'name' => $data['name'],
+            'name' => $data['name'] ?? $record->name,
             'settings' => json_encode($settings, JSON_THROW_ON_ERROR),
             'updated_at' => now(),
         ]);
@@ -88,7 +138,11 @@ class EstablishmentController extends Controller
         ]);
         $user = User::where('email', $data['email'])->first();
         if (! $user) {
-            throw ValidationException::withMessages(['email' => 'Ce compte doit être créé par Devmeca avant son ajout.']);
+            $user = User::create([
+                'name' => Str::title(str_replace(['.', '_', '-'], ' ', explode('@', $data['email'])[0])),
+                'email' => $data['email'],
+                'password' => Hash::make(Str::random(24)),
+            ]);
         }
 
         DB::transaction(function () use ($establishment, $user, $data) {
@@ -124,6 +178,30 @@ class EstablishmentController extends Controller
         DB::table('establishments')->where('id', $establishment)->update(['active' => $data['active'], 'updated_at' => now()]);
 
         return response()->noContent();
+    }
+
+    public function updatePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $request->user()->update([
+            'password' => Hash::make($data['password']),
+        ]);
+
+        return response()->json(['updated' => true]);
+    }
+
+    public function revokeSessions(Request $request)
+    {
+        DB::table('sessions')
+            ->where('user_id', $request->user()->id)
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+
+        return response()->json(['revoked' => true]);
     }
 
     private function owned(Request $request, int $id): object

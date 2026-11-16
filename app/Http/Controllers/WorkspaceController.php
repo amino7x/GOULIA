@@ -51,12 +51,30 @@ class WorkspaceController extends Controller
                 return $est;
             });
 
+        $questionnaires = DB::table('questionnaires')->whereIn('establishment_id', $establishments->pluck('id'))
+            ->orderByDesc('id')->get(['id', 'establishment_id', 'title', 'draft_title', 'status', 'public_token']);
+
+        $counts = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->whereIn('v.questionnaire_id', $questionnaires->pluck('id'))
+            ->groupBy('v.questionnaire_id')
+            ->pluck(DB::raw('count(*)'), 'v.questionnaire_id');
+
+        $questionnaires = $questionnaires->map(function ($q) use ($counts) {
+            $q->responses_count = (int) ($counts[$q->id] ?? 0);
+            return $q;
+        });
+
         return response()->json([
             'csrfToken' => csrf_token(),
+            'user' => [
+                'id' => $request->user()->id,
+                'name' => $request->user()->name,
+                'email' => $request->user()->email,
+            ],
             'establishments' => $establishments,
             'devmecaAdmin' => (bool) $request->user()->devmeca_admin,
-            'questionnaires' => DB::table('questionnaires')->whereIn('establishment_id', $establishments->pluck('id'))
-                ->orderByDesc('id')->get(['id', 'establishment_id', 'title', 'draft_title', 'status', 'public_token']),
+            'questionnaires' => $questionnaires,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -298,8 +316,18 @@ class WorkspaceController extends Controller
     public function stats(Request $request, int $establishment)
     {
         $this->authorizeMembership($request, $establishment, write: false);
+        $period = in_array($request->query('period'), ['7d', '30d', '90d', 'year'], true)
+            ? $request->query('period')
+            : '30d';
 
-        $data = Cache::remember("est_{$establishment}_stats", 600, function () use ($establishment) {
+        $data = Cache::remember("est_{$establishment}_stats_{$period}", 600, function () use ($establishment, $period) {
+            $since = match ($period) {
+                '7d' => now()->subDays(7)->startOfDay(),
+                '90d' => now()->subDays(90)->startOfDay(),
+                'year' => now()->startOfYear(),
+                default => now()->subDays(30)->startOfDay(),
+            };
+
             $questionnaires = DB::table('questionnaires')->where('establishment_id', $establishment)->get(['id', 'status']);
             $qIds = $questionnaires->pluck('id');
 
@@ -307,44 +335,45 @@ class WorkspaceController extends Controller
                 ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
                 ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
                 ->whereIn('v.questionnaire_id', $qIds)
+                ->where('s.submitted_at', '>=', $since)
                 ->orderByDesc('s.id')
                 ->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 's.status', 's.is_critical', 'v.definition', 'q.id as questionnaire_id', 'q.title as questionnaire_title')
-                ->limit(500)
+                ->limit(1000)
                 ->get();
 
             $sum5 = 0; $count5 = 0;
             $sum10 = 0; $count10 = 0;
             $recYes = 0; $recTotal = 0;
             $recentComments = [];
-            $pendingCritical = [];
+            $starBuckets = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+            $daily = [];
 
             foreach ($rows as $row) {
                 $def = json_decode($row->definition, true, flags: JSON_THROW_ON_ERROR);
                 $ans = json_decode($row->answers, true, flags: JSON_THROW_ON_ERROR);
                 $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
                 $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null;
-                $rowStatus = $row->status ?? 'new';
-
-                if ($row->is_critical && $rowStatus !== 'resolved' && count($pendingCritical) < 6) {
-                    $pendingCritical[] = [
-                        'id' => $row->id,
-                        'date' => $row->submitted_at,
-                        'questionnaire_id' => $row->questionnaire_id,
-                        'questionnaire' => $row->questionnaire_title,
-                        'status' => $rowStatus,
-                        'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
-                        'phone' => $contact['phone'] ?? null,
-                        'email' => $contact['email'] ?? null,
-                        'comment' => current(array_filter($comments)) ?: null,
-                    ];
+                $dayKey = substr((string) $row->submitted_at, 0, 10);
+                if (! isset($daily[$dayKey])) {
+                    $daily[$dayKey] = ['sum' => 0.0, 'n' => 0, 'count' => 0];
                 }
+                $daily[$dayKey]['count']++;
 
                 foreach ($def as $q) {
                     $val = $ans[$q['id']] ?? null;
                     if ((isset($q['icons']) || isset($q['stars']) || ($q['editorType'] ?? null) === 'stars') && is_int($val)) {
                         $sum5 += $val; $count5++;
+                        if ($val >= 1 && $val <= 5) {
+                            $starBuckets[$val]++;
+                        }
+                        $daily[$dayKey]['sum'] += $val;
+                        $daily[$dayKey]['n']++;
                     } elseif ($q['type'] === 'single' && ($q['choices'] ?? []) === range(1, 10) && is_int($val)) {
                         $sum10 += $val; $count10++;
+                        $mapped5 = max(1, min(5, (int) ceil($val / 2)));
+                        $starBuckets[$mapped5]++;
+                        $daily[$dayKey]['sum'] += ($val / 2);
+                        $daily[$dayKey]['n']++;
                     } elseif (($q['editorType'] ?? null) === 'boolean' || ($q['values'] ?? []) === ['yes', 'no']) {
                         if ($val === 'yes' || $val === 'no') {
                             $recTotal++;
@@ -374,9 +403,62 @@ class WorkspaceController extends Controller
                 }
             }
 
+            $pendingRows = DB::table('submissions as s')
+                ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+                ->join('questionnaires as q', 'q.id', '=', 'v.questionnaire_id')
+                ->whereIn('v.questionnaire_id', $qIds)
+                ->where('s.is_critical', true)
+                ->where('s.status', '!=', 'resolved')
+                ->orderByDesc('s.id')
+                ->limit(6)
+                ->get(['s.id', 's.submitted_at', 's.comments', 's.contact', 's.status', 'q.id as questionnaire_id', 'q.title as questionnaire_title']);
+
+            $pendingCritical = $pendingRows->map(function ($row) {
+                $comments = $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [];
+                $contact = $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null;
+                return [
+                    'id' => $row->id,
+                    'date' => $row->submitted_at,
+                    'questionnaire_id' => $row->questionnaire_id,
+                    'questionnaire' => $row->questionnaire_title,
+                    'status' => $row->status ?? 'new',
+                    'author' => $contact ? trim(($contact['first_name'] ?? '') . ' ' . ($contact['last_name'] ?? '')) : 'Anonyme',
+                    'phone' => $contact['phone'] ?? null,
+                    'email' => $contact['email'] ?? null,
+                    'comment' => current(array_filter($comments)) ?: null,
+                ];
+            })->all();
+
+            ksort($daily);
+            $series = [];
+            foreach (array_slice($daily, -12, 12, true) as $day => $bucket) {
+                $dt = \Illuminate\Support\Carbon::parse($day);
+                $series[] = [
+                    'label' => $dt->format('d/m'),
+                    'date' => $dt->format('d/m/Y'),
+                    'avg' => $bucket['n'] > 0 ? round($bucket['sum'] / $bucket['n'], 2) : null,
+                    'count' => $bucket['count'],
+                ];
+            }
+
+            $totalRated = array_sum($starBuckets);
+            $starColors = [5 => '#10b981', 4 => '#84cc16', 3 => '#f59e0b', 2 => '#f97316', 1 => '#ef4444'];
+            $starBreakdown = [];
+            foreach ([5, 4, 3, 2, 1] as $star) {
+                $cnt = $starBuckets[$star];
+                $starBreakdown[] = [
+                    'star' => $star,
+                    'count' => $cnt,
+                    'pct' => $totalRated > 0 ? (int) round(($cnt / $totalRated) * 100) : 0,
+                    'color' => $starColors[$star],
+                ];
+            }
+
             $totalSubmissions = DB::table('submissions as s')
                 ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
-                ->whereIn('v.questionnaire_id', $qIds)->count();
+                ->whereIn('v.questionnaire_id', $qIds)
+                ->where('s.submitted_at', '>=', $since)
+                ->count();
 
             $pendingCriticalCount = DB::table('submissions as s')
                 ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
@@ -386,6 +468,7 @@ class WorkspaceController extends Controller
                 ->count();
 
             return [
+                'period' => $period,
                 'total_submissions' => $totalSubmissions,
                 'active_questionnaires' => $questionnaires->where('status', 'published')->count(),
                 'avg_5' => $count5 > 0 ? round($sum5 / $count5, 2) : null,
@@ -394,6 +477,8 @@ class WorkspaceController extends Controller
                 'pending_critical_count' => $pendingCriticalCount,
                 'pending_critical' => $pendingCritical,
                 'recent_comments' => $recentComments,
+                'series' => $series,
+                'star_breakdown' => $starBreakdown,
             ];
         });
 
@@ -454,9 +539,17 @@ class WorkspaceController extends Controller
         }
 
         DB::table('submissions')->where('id', $submission)->update($update);
-        Cache::forget("est_{$sub->establishment_id}_stats");
+        self::forgetStatsCache($sub->establishment_id);
 
         return response()->json(['saved' => true, 'status' => $data['status']]);
+    }
+
+    public static function forgetStatsCache(int $establishmentId): void
+    {
+        Cache::forget("est_{$establishmentId}_stats");
+        foreach (['7d', '30d', '90d', 'year'] as $period) {
+            Cache::forget("est_{$establishmentId}_stats_{$period}");
+        }
     }
 
     public function exportEstablishmentCsv(Request $request, int $establishment)

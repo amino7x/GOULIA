@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './workspace.css';
+import SettingsView from './pages/SettingsView';
 import {
     IconHome,
     IconDocumentList,
@@ -318,12 +319,12 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
     const [stats, setStats] = useState(null);
     const [loadingStats, setLoadingStats] = useState(false);
     const [period, setPeriod] = useState('30d');
-    const [hoverIndex, setHoverIndex] = useState(6);
+    const [hoverIndex, setHoverIndex] = useState(null);
 
-    function refreshStats() {
+    function refreshStats(targetPeriod = period) {
         if (!establishment) return;
         setLoadingStats(true);
-        api(`/etablissements/${establishment.id}/statistiques`)
+        api(`/etablissements/${establishment.id}/statistiques?period=${encodeURIComponent(targetPeriod)}`)
             .then(data => setStats(data))
             .catch(() => {})
             .finally(() => setLoadingStats(false));
@@ -333,12 +334,12 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
         if (!establishment) return;
         let active = true;
         setLoadingStats(true);
-        api(`/etablissements/${establishment.id}/statistiques`)
+        api(`/etablissements/${establishment.id}/statistiques?period=${encodeURIComponent(period)}`)
             .then(data => { if (active) setStats(data); })
             .catch(() => {})
             .finally(() => { if (active) setLoadingStats(false); });
         return () => { active = false; };
-    }, [establishment?.id]);
+    }, [establishment?.id, period]);
 
     async function handleFastStatus(submissionId, newStatus) {
         try {
@@ -350,28 +351,29 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
         }
     }
 
-    const chartPoints = useMemo(() => [
-        { label: '18 oct', date: '18 oct. 2026', avg: 3.6, count: 6 },
-        { label: '21 oct', date: '21 oct. 2026', avg: 3.8, count: 9 },
-        { label: '25 oct', date: '25 oct. 2026', avg: 4.0, count: 12 },
-        { label: '28 oct', date: '28 oct. 2026', avg: 4.1, count: 14 },
-        { label: '2 nov', date: '2 nov. 2026', avg: 3.9, count: 11 },
-        { label: '6 nov', date: '6 nov. 2026', avg: 4.2, count: 16 },
-        { label: '8 nov', date: '8 nov. 2026', avg: stats?.avg_5 ?? 4.4, count: 18 },
-        { label: '11 nov', date: '11 nov. 2026', avg: 4.5, count: 21 },
-        { label: '14 nov', date: '14 nov. 2026', avg: 4.6, count: 24 },
-    ], [stats?.avg_5]);
-
-    const activePoint = chartPoints[hoverIndex] ?? chartPoints[chartPoints.length - 1];
+    const chartPoints = useMemo(() => stats?.series ?? [], [stats?.series]);
+    const activePoint = hoverIndex != null ? chartPoints[hoverIndex] : chartPoints[chartPoints.length - 1];
     const totalCount = stats?.total_submissions ?? 0;
+    const maxBarCount = useMemo(() => Math.max(1, ...chartPoints.map(p => p.count ?? 0)), [chartPoints]);
 
-    const starBreakdown = useMemo(() => [
-        { star: 5, pct: 74, color: '#10b981' },
-        { star: 4, pct: 16, color: '#84cc16' },
-        { star: 3, pct: 5, color: '#f59e0b' },
-        { star: 2, pct: 1, color: '#f97316' },
-        { star: 1, pct: 4, color: '#ef4444' },
-    ], []);
+    const starBreakdown = useMemo(() => stats?.star_breakdown ?? [
+        { star: 5, pct: 0, count: 0, color: '#10b981' },
+        { star: 4, pct: 0, count: 0, color: '#84cc16' },
+        { star: 3, pct: 0, count: 0, color: '#f59e0b' },
+        { star: 2, pct: 0, count: 0, color: '#f97316' },
+        { star: 1, pct: 0, count: 0, color: '#ef4444' },
+    ], [stats?.star_breakdown]);
+
+    const donutSegments = useMemo(() => {
+        const circumference = 2 * Math.PI * 44; // ~276.46
+        let offset = 0;
+        return starBreakdown.map(item => {
+            const len = (item.pct / 100) * circumference;
+            const seg = { ...item, dash: `${len.toFixed(1)} ${circumference.toFixed(1)}`, offset: (-offset).toFixed(1) };
+            offset += len;
+            return seg;
+        });
+    }, [starBreakdown]);
 
     return (
         <div className="space-y-5">
@@ -518,78 +520,96 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                     </div>
 
                     <div className="relative pt-2 pb-1">
-                        {activePoint && (
-                            <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-3 py-1.5 rounded-xl shadow-lg text-[11px] flex items-center gap-3 backdrop-blur-sm border border-amber-400/30 z-10 pointer-events-none">
-                                <span className="text-gray-300 font-medium">{activePoint.date}</span>
-                                <span className="text-amber-400 font-bold">★ {activePoint.avg} / 5</span>
-                                <span className="text-emerald-400 font-bold">{activePoint.count} réponses</span>
+                        {chartPoints.length === 0 ? (
+                            <div className="h-44 flex items-center justify-center text-xs text-gray-400 text-center px-4">
+                                Pas encore assez de données sur cette période pour tracer la courbe.
                             </div>
+                        ) : (
+                            <>
+                                {activePoint && (
+                                    <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-3 py-1.5 rounded-xl shadow-lg text-[11px] flex items-center gap-3 backdrop-blur-sm border border-amber-400/30 z-10 pointer-events-none">
+                                        <span className="text-gray-300 font-medium">{activePoint.date}</span>
+                                        {activePoint.avg != null && <span className="text-amber-400 font-bold">★ {activePoint.avg} / 5</span>}
+                                        <span className="text-emerald-400 font-bold">{activePoint.count} réponses</span>
+                                    </div>
+                                )}
+
+                                <svg viewBox="0 0 520 180" className="w-full h-44 overflow-visible">
+                                    <defs>
+                                        <linearGradient id="satisfactionAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="#c9a45c" stopOpacity="0.25" />
+                                            <stop offset="100%" stopColor="#c9a45c" stopOpacity="0.01" />
+                                        </linearGradient>
+                                    </defs>
+
+                                    {[
+                                        { y: 20, label: '5.0' },
+                                        { y: 60, label: '4.0' },
+                                        { y: 100, label: '3.0' },
+                                        { y: 140, label: '1.0' },
+                                    ].map(g => (
+                                        <g key={g.label}>
+                                            <line x1="30" y1={g.y} x2="510" y2={g.y} stroke="#efe6d2" strokeDasharray="3 3" />
+                                            <text x="5" y={g.y + 4} fontSize="9" fill="#94a3b8" fontFamily="sans-serif">{g.label}</text>
+                                        </g>
+                                    ))}
+
+                                    {chartPoints.map((pt, i) => {
+                                        const step = chartPoints.length > 1 ? 440 / (chartPoints.length - 1) : 0;
+                                        const x = chartPoints.length > 1 ? 45 + i * step : 265;
+                                        const barH = Math.max(4, (pt.count / maxBarCount) * 55);
+                                        return (
+                                            <rect
+                                                key={`bar-${i}`}
+                                                x={x - 8}
+                                                y={145 - barH}
+                                                width="16"
+                                                height={barH}
+                                                rx="3"
+                                                fill="#f3ead7"
+                                                opacity="0.85"
+                                            />
+                                        );
+                                    })}
+
+                                    {(() => {
+                                        const rated = chartPoints
+                                            .map((pt, i) => {
+                                                if (pt.avg == null) return null;
+                                                const step = chartPoints.length > 1 ? 440 / (chartPoints.length - 1) : 0;
+                                                const x = chartPoints.length > 1 ? 45 + i * step : 265;
+                                                const y = 140 - ((Math.max(1, Math.min(5, pt.avg)) - 1) / 4) * 120;
+                                                return { x, y };
+                                            })
+                                            .filter(Boolean);
+                                        if (rated.length < 2) return null;
+                                        const lineD = rated.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+                                        const areaD = `${lineD} L ${rated[rated.length - 1].x.toFixed(1)} 145 L ${rated[0].x.toFixed(1)} 145 Z`;
+                                        return (
+                                            <>
+                                                <path d={areaD} fill="url(#satisfactionAreaGrad)" />
+                                                <path d={lineD} fill="none" stroke="#c9a45c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                                            </>
+                                        );
+                                    })()}
+
+                                    {chartPoints.map((pt, i) => {
+                                        const step = chartPoints.length > 1 ? 440 / (chartPoints.length - 1) : 0;
+                                        const x = chartPoints.length > 1 ? 45 + i * step : 265;
+                                        const y = pt.avg != null ? 140 - ((Math.max(1, Math.min(5, pt.avg)) - 1) / 4) * 120 : 135;
+                                        const isHovered = hoverIndex === i;
+                                        return (
+                                            <g key={`pt-${i}`} onMouseEnter={() => setHoverIndex(i)} className="cursor-pointer">
+                                                <circle cx={x} cy={y} r={isHovered ? 6 : 4} fill={isHovered ? '#9c7a32' : '#ffffff'} stroke="#c9a45c" strokeWidth="2.5" />
+                                                <text x={x} y="165" fontSize="9" textAnchor="middle" fill="#64748b" fontWeight="500">
+                                                    {pt.label}
+                                                </text>
+                                            </g>
+                                        );
+                                    })}
+                                </svg>
+                            </>
                         )}
-
-                        <svg viewBox="0 0 520 180" className="w-full h-44 overflow-visible">
-                            <defs>
-                                <linearGradient id="satisfactionAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#c9a45c" stopOpacity="0.25" />
-                                    <stop offset="100%" stopColor="#c9a45c" stopOpacity="0.01" />
-                                </linearGradient>
-                            </defs>
-
-                            <line x1="30" y1="20" x2="510" y2="20" stroke="#efe6d2" strokeDasharray="3 3" />
-                            <text x="5" y="24" fontSize="9" fill="#94a3b8" fontFamily="sans-serif">5.0</text>
-
-                            <line x1="30" y1="60" x2="510" y2="60" stroke="#efe6d2" strokeDasharray="3 3" />
-                            <text x="5" y="64" fontSize="9" fill="#94a3b8" fontFamily="sans-serif">4.5</text>
-
-                            <line x1="30" y1="100" x2="510" y2="100" stroke="#efe6d2" strokeDasharray="3 3" />
-                            <text x="5" y="104" fontSize="9" fill="#94a3b8" fontFamily="sans-serif">4.0</text>
-
-                            <line x1="30" y1="140" x2="510" y2="140" stroke="#efe6d2" strokeDasharray="3 3" />
-                            <text x="5" y="144" fontSize="9" fill="#94a3b8" fontFamily="sans-serif">3.5</text>
-
-                            {chartPoints.map((pt, i) => {
-                                const x = 45 + i * 54;
-                                const barH = (pt.count / 25) * 55;
-                                return (
-                                    <rect
-                                        key={`bar-${i}`}
-                                        x={x - 8}
-                                        y={145 - barH}
-                                        width="16"
-                                        height={barH}
-                                        rx="3"
-                                        fill="#f3ead7"
-                                        opacity="0.85"
-                                    />
-                                );
-                            })}
-
-                            <path
-                                d="M 45 95 Q 99 82, 153 72 T 261 68 T 369 52 T 477 35 L 477 145 L 45 145 Z"
-                                fill="url(#satisfactionAreaGrad)"
-                            />
-
-                            <path
-                                d="M 45 95 Q 99 82, 153 72 T 261 68 T 369 52 T 477 35"
-                                fill="none"
-                                stroke="#c9a45c"
-                                strokeWidth="3"
-                                strokeLinecap="round"
-                            />
-
-                            {chartPoints.map((pt, i) => {
-                                const x = 45 + i * 54;
-                                const y = 140 - ((pt.avg - 3.5) / 1.5) * 110;
-                                const isHovered = hoverIndex === i;
-                                return (
-                                    <g key={`pt-${i}`} onMouseEnter={() => setHoverIndex(i)} className="cursor-pointer">
-                                        <circle cx={x} cy={y} r={isHovered ? 6 : 4} fill={isHovered ? '#9c7a32' : '#ffffff'} stroke="#c9a45c" strokeWidth="2.5" />
-                                        <text x={x} y="165" fontSize="9" textAnchor="middle" fill="#64748b" fontWeight="500">
-                                            {pt.label}
-                                        </text>
-                                    </g>
-                                );
-                            })}
-                        </svg>
                     </div>
                 </div>
 
@@ -599,11 +619,20 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
 
                     <div className="flex items-center justify-center my-1 relative">
                         <svg viewBox="0 0 120 120" className="w-28 h-28 transform -rotate-90">
-                            <circle cx="60" cy="60" r="44" fill="none" stroke="#10b981" strokeWidth="14" strokeDasharray="204.5 276.4" strokeDashoffset="0" />
-                            <circle cx="60" cy="60" r="44" fill="none" stroke="#84cc16" strokeWidth="14" strokeDasharray="44.2 276.4" strokeDashoffset="-204.5" />
-                            <circle cx="60" cy="60" r="44" fill="none" stroke="#f59e0b" strokeWidth="14" strokeDasharray="13.8 276.4" strokeDashoffset="-248.7" />
-                            <circle cx="60" cy="60" r="44" fill="none" stroke="#f97316" strokeWidth="14" strokeDasharray="2.8 276.4" strokeDashoffset="-262.5" />
-                            <circle cx="60" cy="60" r="44" fill="none" stroke="#ef4444" strokeWidth="14" strokeDasharray="11.1 276.4" strokeDashoffset="-265.3" />
+                            <circle cx="60" cy="60" r="44" fill="none" stroke="#f3ead7" strokeWidth="14" />
+                            {donutSegments.map(seg => seg.pct > 0 && (
+                                <circle
+                                    key={seg.star}
+                                    cx="60"
+                                    cy="60"
+                                    r="44"
+                                    fill="none"
+                                    stroke={seg.color}
+                                    strokeWidth="14"
+                                    strokeDasharray={seg.dash}
+                                    strokeDashoffset={seg.offset}
+                                />
+                            ))}
                         </svg>
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                             <span className="font-serif-title text-xl font-bold text-slate-900 leading-none">
@@ -660,7 +689,7 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                                         </div>
                                     </div>
                                     <span className="text-[11px] text-gray-500 font-semibold shrink-0">
-                                        {q.status === 'published' ? 'Actif' : 'Brouillon'}
+                                        {q.responses_count ?? 0} rép.
                                     </span>
                                 </div>
                             ))
@@ -3409,11 +3438,12 @@ function Workspace() {
                     ) : section === 'clients' ? (
                         <ClientsView establishment={establishment} onToast={showToast} />
                     ) : (
-                        <MembersAndAdminView
+                        <SettingsView
                             establishment={establishment}
                             devmecaAdmin={session.devmecaAdmin}
                             onReload={() => load()}
                             onToast={showToast}
+                            api={api}
                         />
                     )}
                 </main>
