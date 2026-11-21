@@ -146,13 +146,15 @@ class WorkspaceController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
             'questions' => ['required', 'array', 'list', 'min:1', 'max:50'],
-            'questions.*' => ['array:id,title,type,optional,choices,description,allow_comment'],
+            'questions.*' => ['array:id,title,type,optional,choices,description,allow_comment,condition,translations'],
             'questions.*.id' => ['required', 'uuid', 'distinct'],
             'questions.*.title' => ['required', 'string', 'max:200'],
             'questions.*.type' => ['required', Rule::in(['emoji', 'stars', 'boolean', 'multiple', 'rating', 'text'])],
             'questions.*.optional' => ['required', 'boolean'],
             'questions.*.description' => ['nullable', 'string', 'max:500'],
             'questions.*.allow_comment' => ['nullable', 'boolean'],
+            'questions.*.condition' => ['nullable', 'array'],
+            'questions.*.translations' => ['nullable', 'array'],
             'questions.*.choices' => ['required_if:questions.*.type,multiple', 'array', 'list', 'min:2', 'max:15'],
             'questions.*.choices.*' => ['required', 'string', 'max:120'],
         ]);
@@ -162,7 +164,7 @@ class WorkspaceController extends Controller
         $definition = array_map(function ($question) use ($templates) {
             $type = $question['type'];
             $base = $type === 'stars' ? $templates['emoji'] : $templates[$type];
-            $output = array_replace($base, array_intersect_key($question, array_flip(['id', 'title', 'optional', 'description', 'allow_comment'])));
+            $output = array_replace($base, array_intersect_key($question, array_flip(['id', 'title', 'optional', 'description', 'allow_comment', 'condition', 'translations'])));
             $output['editorType'] = $type;
             if ($type === 'stars') {
                 unset($output['icons']);
@@ -224,29 +226,38 @@ class WorkspaceController extends Controller
         $filters = $request->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('from'), 'after_or_equal:from')],
-            'filter' => ['nullable', Rule::in(['all', 'critical', 'comments', 'contact'])],
+            'filter' => ['nullable', Rule::in(['all', 'critical', 'comments', 'contact', 'featured'])],
             'status' => ['nullable', Rule::in(['all', 'new', 'contacted', 'resolved'])],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $query = DB::table('submissions as s')->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+        $query = DB::table('submissions as s')
+            ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+            ->leftJoin('users as assignee', 'assignee.id', '=', 's.assigned_to')
             ->where('v.questionnaire_id', $item->id)
             ->when($filters['from'] ?? null, fn ($q, $day) => $q->where('s.submitted_at', '>=', \Illuminate\Support\Carbon::parse($day, $timezone)->utc()))
             ->when($filters['to'] ?? null, fn ($q, $day) => $q->where('s.submitted_at', '<', \Illuminate\Support\Carbon::parse($day, $timezone)->addDay()->utc()))
             ->when(($filters['filter'] ?? null) === 'critical', fn ($q) => $q->where('s.is_critical', true))
             ->when(($filters['filter'] ?? null) === 'comments', fn ($q) => $q->whereNotNull('s.comments'))
             ->when(($filters['filter'] ?? null) === 'contact', fn ($q) => $q->whereNotNull('s.contact'))
+            ->when(($filters['filter'] ?? null) === 'featured', fn ($q) => $q->where('s.is_featured', true))
             ->when(($filters['status'] ?? null) && $filters['status'] !== 'all', fn ($q) => $q->where('s.status', $filters['status']))
             ->when($filters['search'] ?? null, function ($q, $term) {
                 $needle = '%' . strtolower($term) . '%';
                 $q->where(function ($sub) use ($needle) {
                     $sub->whereRaw('LOWER(s.comments) LIKE ?', [$needle])
                         ->orWhereRaw('LOWER(s.contact) LIKE ?', [$needle])
-                        ->orWhereRaw('LOWER(s.answers) LIKE ?', [$needle]);
+                        ->orWhereRaw('LOWER(s.answers) LIKE ?', [$needle])
+                        ->orWhereRaw('LOWER(s.source_tag) LIKE ?', [$needle]);
                 });
             })
             ->orderByDesc('s.id')
-            ->select('s.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 's.status', 's.is_critical', 's.manager_notes', 'v.version', 'v.definition');
+            ->select(
+                's.id', 's.submitted_at', 's.answers', 's.comments', 's.contact', 's.status',
+                's.is_critical', 's.is_featured', 's.manager_notes', 's.assigned_to', 's.sla_due_at',
+                's.resolved_at', 's.sentiment', 's.tags', 's.source_tag', 's.locale',
+                'assignee.name as assigned_name', 'v.version', 'v.definition'
+            );
 
         if ($request->boolean('csv')) {
             return response()->streamDownload(function () use ($query) {
@@ -304,13 +315,28 @@ class WorkspaceController extends Controller
             'version' => $row->version,
             'status' => $row->status ?? 'new',
             'is_critical' => (bool) ($row->is_critical ?? false),
+            'is_featured' => (bool) ($row->is_featured ?? false),
+            'assigned_to' => $row->assigned_to,
+            'assigned_name' => $row->assigned_name,
+            'sla_due_at' => $row->sla_due_at,
+            'resolved_at' => $row->resolved_at,
+            'sentiment' => $row->sentiment,
+            'tags' => $row->tags ? (json_decode($row->tags, true) ?: []) : [],
+            'source_tag' => $row->source_tag,
+            'locale' => $row->locale ?? 'fr',
             'manager_notes' => $row->manager_notes ?? '',
             'answers' => $this->formatAnswers($row),
             'comments' => $row->comments ? json_decode($row->comments, true, flags: JSON_THROW_ON_ERROR) : [],
             'contact' => $row->contact ? json_decode($row->contact, true, flags: JSON_THROW_ON_ERROR) : null,
         ]);
 
-        return response()->json($page->toArray() + ['metrics' => $metrics, 'timezone' => $timezone])->header('Cache-Control', 'private, no-store');
+        $members = DB::table('establishment_members as m')
+            ->join('users as u', 'u.id', '=', 'm.user_id')
+            ->where('m.establishment_id', $item->establishment_id)
+            ->orderBy('u.name')
+            ->get(['u.id', 'u.name', 'm.role']);
+
+        return response()->json($page->toArray() + ['metrics' => $metrics, 'timezone' => $timezone, 'members' => $members])->header('Cache-Control', 'private, no-store');
     }
 
     public function stats(Request $request, int $establishment)
@@ -467,6 +493,55 @@ class WorkspaceController extends Controller
                 ->where('s.status', '!=', 'resolved')
                 ->count();
 
+            $themeStats = [];
+            $sourceStats = [];
+            $resolutionHours = [];
+
+            $v2Rows = DB::table('submissions as s')
+                ->join('questionnaire_versions as v', 'v.id', '=', 's.questionnaire_version_id')
+                ->whereIn('v.questionnaire_id', $qIds)
+                ->where('s.submitted_at', '>=', $since)
+                ->get(['s.tags', 's.sentiment', 's.source_tag', 's.submitted_at', 's.resolved_at']);
+
+            foreach ($v2Rows as $vr) {
+                $rTags = $vr->tags ? (json_decode($vr->tags, true) ?: []) : [];
+                foreach ($rTags as $t) {
+                    $themeStats[$t] ??= ['tag' => $t, 'count' => 0, 'positive' => 0];
+                    $themeStats[$t]['count']++;
+                    if ($vr->sentiment === 'positive') {
+                        $themeStats[$t]['positive']++;
+                    }
+                }
+                if ($vr->source_tag) {
+                    $sourceStats[$vr->source_tag] ??= ['source' => $vr->source_tag, 'count' => 0, 'positive' => 0];
+                    $sourceStats[$vr->source_tag]['count']++;
+                    if ($vr->sentiment === 'positive') {
+                        $sourceStats[$vr->source_tag]['positive']++;
+                    }
+                }
+                if ($vr->resolved_at && $vr->submitted_at) {
+                    $resolutionHours[] = max(0, \Illuminate\Support\Carbon::parse($vr->submitted_at)->diffInMinutes($vr->resolved_at) / 60);
+                }
+            }
+
+            $themes = array_values(array_map(fn ($t) => [
+                'tag' => $t['tag'],
+                'count' => $t['count'],
+                'positive_rate' => $t['count'] > 0 ? (int) round(($t['positive'] / $t['count']) * 100) : 0,
+            ], $themeStats));
+            usort($themes, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+            $topSources = array_values(array_map(fn ($s) => [
+                'source' => $s['source'],
+                'count' => $s['count'],
+                'positive_rate' => $s['count'] > 0 ? (int) round(($s['positive'] / $s['count']) * 100) : 0,
+            ], $sourceStats));
+            usort($topSources, fn ($a, $b) => $b['count'] <=> $a['count']);
+
+            $avgResolutionHours = count($resolutionHours) > 0
+                ? round(array_sum($resolutionHours) / count($resolutionHours), 1)
+                : null;
+
             return [
                 'period' => $period,
                 'total_submissions' => $totalSubmissions,
@@ -479,6 +554,9 @@ class WorkspaceController extends Controller
                 'recent_comments' => $recentComments,
                 'series' => $series,
                 'star_breakdown' => $starBreakdown,
+                'themes' => array_slice($themes, 0, 8),
+                'top_sources' => array_slice($topSources, 0, 6),
+                'avg_resolution_hours' => $avgResolutionHours,
             ];
         });
 
@@ -533,12 +611,16 @@ class WorkspaceController extends Controller
 
         $this->authorizeMembership($request, $sub->establishment_id, write: true);
 
-        $update = ['status' => $data['status']];
+        $update = [
+            'status' => $data['status'],
+            'resolved_at' => $data['status'] === 'resolved' ? now() : null,
+        ];
         if (array_key_exists('manager_notes', $data)) {
             $update['manager_notes'] = $data['manager_notes'];
         }
 
         DB::table('submissions')->where('id', $submission)->update($update);
+        \App\Services\AuditService::log($sub->establishment_id, $request->user()->id, 'submission.status', 'submission', $submission, ['status' => $data['status']]);
         self::forgetStatsCache($sub->establishment_id);
 
         return response()->json(['saved' => true, 'status' => $data['status']]);

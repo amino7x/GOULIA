@@ -425,7 +425,9 @@ function OptionalComment({ value, onChange, placeholder }) {
 function Survey() {
     const settings = survey?.settings ?? {};
     const collectContact = Boolean(settings.collect_contact);
-    const totalSteps = questions.length + (collectContact ? 1 : 0);
+    const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
+    const sourceCode = survey?.source ?? urlParams.get('src') ?? null;
+    const isKiosk = Boolean(survey?.kiosk || urlParams.get('kiosk') === '1');
 
     const [step, setStep] = useState(0);
     const [answers, setAnswers] = useState({});
@@ -433,10 +435,35 @@ function Survey() {
     const [contact, setContact] = useState({ first_name: '', last_name: '', phone: '', email: '' });
     const [error, setError] = useState('');
     const [dark, setDark] = useState(settings.theme === 'dark');
-    const [lang, setLang] = useState('fr');
+    const [lang, setLang] = useState(() => {
+        const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase();
+        return ['fr', 'en', 'ar'].includes(nav) ? nav : 'fr';
+    });
     const [langOpen, setLangOpen] = useState(false);
     const [clock, setClock] = useState(() => formatClock(settings.timezone));
     const [sending, setSending] = useState(false);
+    const [submitOutcome, setSubmitOutcome] = useState(null);
+    const [kioskCountdown, setKioskCountdown] = useState(null);
+
+    const visibleQuestions = useMemo(() => {
+        return questions
+            .filter(q => {
+                if (!q.condition?.question_id) return true;
+                const refVal = answers[q.condition.question_id];
+                if (refVal === undefined || refVal === null || refVal === '') return false;
+                const target = q.condition.value;
+                if (q.condition.operator === 'lte') return Number(refVal) <= Number(target);
+                if (q.condition.operator === 'gte') return Number(refVal) >= Number(target);
+                return String(refVal) === String(target);
+            })
+            .map(q => {
+                const tr = q.translations?.[lang];
+                if (!tr) return q;
+                return { ...q, title: tr.title || q.title, description: tr.description || q.description };
+            });
+    }, [answers, lang]);
+
+    const totalSteps = visibleQuestions.length + (collectContact ? 1 : 0);
 
     const inFlight = useRef(false);
     const submissionKey = useRef(null);
@@ -444,9 +471,9 @@ function Survey() {
     const navigated = useRef(false);
 
     const t = I18N[lang];
-    const isContactStep = collectContact && step === questions.length;
+    const isContactStep = collectContact && step === visibleQuestions.length;
     const isThankYou = step >= totalSteps;
-    const question = step < questions.length ? questions[step] : null;
+    const question = step < visibleQuestions.length ? visibleQuestions[step] : null;
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', dark);
@@ -530,6 +557,9 @@ function Survey() {
                 key: submissionKey.current,
                 answers,
                 comments,
+                source: sourceCode,
+                locale: lang,
+                consent_given: collectContact,
                 ...(collectContact ? { contact } : {}),
             };
             const response = await fetch(published.endpoint, {
@@ -544,7 +574,7 @@ function Survey() {
 
             if (response.status === 422) {
                 const { errors } = await response.json();
-                const invalid = questions.findIndex(item => errors?.['answers.' + item.id]);
+                const invalid = visibleQuestions.findIndex(item => errors?.['answers.' + item.id]);
                 if (invalid >= 0) navigate(invalid);
                 setError(Object.values(errors ?? {})[0]?.[0] ?? t.requiredError);
                 return;
@@ -558,6 +588,8 @@ function Survey() {
                 setError('Envoi impossible. Réessayez.');
                 return;
             }
+            const result = await response.json().catch(() => ({}));
+            setSubmitOutcome(result);
             navigate(totalSteps);
         } catch {
             setError('Envoi impossible. Vérifiez votre connexion.');
@@ -567,8 +599,27 @@ function Survey() {
         }
     }
 
+    useEffect(() => {
+        if (!isThankYou || !isKiosk) return;
+        setKioskCountdown(4);
+        const interval = setInterval(() => {
+            setKioskCountdown(prev => {
+                if (prev === null) return null;
+                if (prev <= 1) {
+                    clearInterval(interval);
+                    resetDemo();
+                    return null;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(interval);
+    }, [isThankYou, isKiosk]);
+
     function resetDemo() {
         submissionKey.current = null;
+        setSubmitOutcome(null);
+        setKioskCountdown(null);
         setAnswers({});
         setComments({});
         setContact({ first_name: '', last_name: '', phone: '', email: '' });
@@ -707,6 +758,45 @@ function Survey() {
                                 <span>📩</span>
                                 <span>{t.thankNotice}</span>
                             </div>
+
+                            {submitOutcome?.reward && (
+                                <div className="p-5 rounded-3xl bg-linear-to-br from-amber-50 to-amber-100/70 dark:from-amber-900/30 dark:to-slate-900 border-2 border-amber-400/80 shadow-lg space-y-2 text-center">
+                                    <p className="text-[11px] uppercase tracking-widest font-bold text-amber-700 dark:text-amber-300">Votre cadeau de remerciement</p>
+                                    <h2 className="serif-title text-xl font-bold text-slate-900 dark:text-white">{submitOutcome.reward.title}</h2>
+                                    {submitOutcome.reward.description && (
+                                        <p className="text-xs text-slate-600 dark:text-slate-300">{submitOutcome.reward.description}</p>
+                                    )}
+                                    <div className="inline-block px-5 py-2 rounded-xl bg-slate-900 text-amber-300 font-mono text-lg font-extrabold tracking-widest mt-1">
+                                        {submitOutcome.reward.code}
+                                    </div>
+                                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                        Présentez ce code en caisse · Valable jusqu'au {submitOutcome.reward.expires_at}
+                                    </p>
+                                </div>
+                            )}
+
+                            {submitOutcome?.google_review_url && (
+                                <div className="p-5 rounded-3xl bg-white/80 dark:bg-slate-900/80 border border-amber-300/60 shadow-md space-y-3">
+                                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                        Votre expérience vous a plu ? Partagez-la sur Google !
+                                    </p>
+                                    <a
+                                        href={submitOutcome.google_review_url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="btn-dynamic inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-bold text-white shadow-md"
+                                    >
+                                        <span>★ Laisser un avis sur Google</span>
+                                        <span>↗</span>
+                                    </a>
+                                </div>
+                            )}
+
+                            {kioskCountdown !== null && (
+                                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                    Mode Kiosque : retour à l'accueil dans {kioskCountdown}s...
+                                </p>
+                            )}
                             <p className="serif-italic text-xl text-slate-800 dark:text-amber-300 pt-2">
                                 {t.thankSoon} <span className="text-amber-500">♡</span>
                             </p>

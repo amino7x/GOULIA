@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AlertDispatcherService;
+use App\Services\RewardService;
+use App\Services\TaggingService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PublicQuestionnaireController extends Controller
 {
-    public function show(string $token)
+    public function show(Request $request, string $token)
     {
         $questionnaire = $this->published($token);
         $version = $this->latestVersion($questionnaire->id);
@@ -20,6 +23,15 @@ class PublicQuestionnaireController extends Controller
             $settings['logo_url'] = '/storage/' . ltrim($settings['logo_path'], '/');
         }
 
+        $sourceCode = trim((string) $request->query('src', ''));
+        if ($sourceCode !== '') {
+            DB::table('tracking_sources')
+                ->where('establishment_id', $questionnaire->establishment_id)
+                ->where('code', $sourceCode)
+                ->where('active', true)
+                ->increment('scans_count');
+        }
+
         return response()->view('survey', ['survey' => [
             'title' => $questionnaire->title,
             'establishment' => $establishment->name,
@@ -27,11 +39,18 @@ class PublicQuestionnaireController extends Controller
             'questions' => $this->questions($version),
             'version' => $version->version,
             'endpoint' => route('questionnaire.submit', $token, false),
+            'source' => $sourceCode ?: null,
+            'kiosk' => $request->boolean('kiosk'),
         ]])->header('Cache-Control', 'private, no-store');
     }
 
-    public function submit(Request $request, string $token)
-    {
+    public function submit(
+        Request $request,
+        string $token,
+        TaggingService $taggingService,
+        RewardService $rewardService,
+        AlertDispatcherService $alertDispatcher
+    ) {
         $data = $request->validate([
             'version' => ['required', 'integer', 'min:1'],
             'key' => ['required', 'uuid'],
@@ -43,11 +62,17 @@ class PublicQuestionnaireController extends Controller
             'contact.last_name' => ['nullable', 'string', 'max:100'],
             'contact.phone' => ['nullable', 'string', 'max:40'],
             'contact.email' => ['nullable', 'email', 'max:160'],
+            'source' => ['nullable', 'string', 'max:64'],
+            'locale' => ['nullable', Rule::in(['fr', 'en', 'ar'])],
+            'consent_given' => ['nullable', 'boolean'],
         ]);
 
         $questionnaire = null;
         $isCritical = false;
-        DB::transaction(function () use ($token, $data, &$questionnaire, &$isCritical) {
+        $reward = null;
+        $criticalPayload = null;
+
+        DB::transaction(function () use ($token, $data, $taggingService, $rewardService, &$questionnaire, &$isCritical, &$reward, &$criticalPayload) {
             $questionnaire = $this->published($token, lock: true);
             $version = DB::table('questionnaire_versions')
                 ->where('questionnaire_id', $questionnaire->id)
@@ -86,18 +111,58 @@ class PublicQuestionnaireController extends Controller
                 }
             }
 
-            DB::table('submissions')->insert([
+            $analysis = $taggingService->analyze($questions, $answers, $comments, $isCritical);
+            $sourceTag = isset($data['source']) && trim((string) $data['source']) !== '' ? trim((string) $data['source']) : null;
+            $trackingSourceId = $sourceTag
+                ? DB::table('tracking_sources')
+                    ->where('establishment_id', $questionnaire->establishment_id)
+                    ->where('code', $sourceTag)
+                    ->value('id')
+                : null;
+
+            $submissionId = DB::table('submissions')->insertGetId([
                 'questionnaire_version_id' => $current->id,
+                'tracking_source_id' => $trackingSourceId,
+                'source_tag' => $sourceTag,
+                'locale' => $data['locale'] ?? 'fr',
                 'submission_key' => $key,
                 'status' => 'new',
+                'sla_due_at' => $isCritical ? now()->addHours(24) : null,
                 'is_critical' => $isCritical,
+                'is_featured' => false,
+                'sentiment' => $analysis['sentiment'],
+                'tags' => $analysis['tags'] ? json_encode($analysis['tags'], JSON_THROW_ON_ERROR) : null,
                 'answers' => json_encode($answers, JSON_THROW_ON_ERROR),
                 'comments' => $comments ? json_encode($comments, JSON_THROW_ON_ERROR) : null,
                 'contact' => $contact ? json_encode($contact, JSON_THROW_ON_ERROR) : null,
+                'consent_given' => (bool) ($data['consent_given'] ?? ($contact !== null)),
             ]);
+
+            $reward = $rewardService->issueForSubmission(
+                $questionnaire->establishment_id,
+                $questionnaire->id,
+                $submissionId,
+                $analysis['avg_5'],
+                $isCritical
+            );
+
+            if ($isCritical) {
+                $criticalPayload = [
+                    'submission_id' => $submissionId,
+                    'questionnaire' => $questionnaire->title,
+                    'source' => $sourceTag,
+                    'tags' => $analysis['tags'],
+                    'contact' => $contact,
+                    'comment' => current(array_filter($comments)) ?: null,
+                ];
+            }
 
             WorkspaceController::forgetStatsCache($questionnaire->establishment_id);
         });
+
+        if ($questionnaire && $criticalPayload) {
+            $alertDispatcher->dispatchCritical($questionnaire->establishment_id, $criticalPayload);
+        }
 
         $googleUrl = null;
         if ($questionnaire && ! $isCritical) {
@@ -111,7 +176,9 @@ class PublicQuestionnaireController extends Controller
 
         return response()->json([
             'saved' => true,
+            'is_critical' => $isCritical,
             'google_review_url' => $googleUrl,
+            'reward' => $reward,
         ]);
     }
 

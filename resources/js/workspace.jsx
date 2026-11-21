@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './workspace.css';
 import SettingsView from './pages/SettingsView';
+import RewardsView from './pages/RewardsView';
+import ReputationView from './pages/ReputationView';
+import CampaignsView from './pages/CampaignsView';
 import {
     IconHome,
     IconDocumentList,
@@ -73,9 +76,10 @@ function syncCsrfToken(token) {
     }
 }
 
-async function api(path, body) {
+async function api(path, body, methodOverride = null) {
+    const method = methodOverride ?? (body === undefined ? 'GET' : 'POST');
     const response = await fetch('/espace/donnees' + path, {
-        method: body === undefined ? 'GET' : 'POST',
+        method,
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
@@ -820,6 +824,61 @@ function DashboardOverview({ establishment, questionnaires, onSelectQuestionnair
                     )}
                 </div>
             </div>
+
+            {/* QUATRIÈME SECTION V2 — Analyse Thématique, Sources & SLA */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-6 cream-card p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="font-serif-title text-sm font-bold text-slate-900">Thèmes récurrents (Analyse auto)</h2>
+                        {stats?.avg_resolution_hours != null && (
+                            <span className="badge-gold px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                                SLA moyen : {stats.avg_resolution_hours}h
+                            </span>
+                        )}
+                    </div>
+                    {!stats?.themes?.length ? (
+                        <p className="text-xs text-gray-400 py-4 text-center">Les thèmes (Accueil, Service, Propreté, Rapidité...) apparaîtront dès réception de commentaires.</p>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            {stats.themes.map(th => (
+                                <div key={th.tag} className="px-3 py-1.5 rounded-xl bg-white border border-amber-200/80 text-xs flex items-center gap-2">
+                                    <span className="font-bold text-slate-900">{th.tag}</span>
+                                    <span className="text-[10px] text-gray-500">({th.count})</span>
+                                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${th.positive_rate >= 60 ? 'badge-emerald' : 'badge-rose'}`}>
+                                        {th.positive_rate}% +
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="lg:col-span-6 cream-card p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="font-serif-title text-sm font-bold text-slate-900">Performance par Source / Zone</h2>
+                        <button type="button" onClick={() => onNavigate('channels')} className="text-[11px] font-bold text-amber-700 hover:underline cursor-pointer">
+                            Gérer les QR zones →
+                        </button>
+                    </div>
+                    {!stats?.top_sources?.length ? (
+                        <p className="text-xs text-gray-400 py-4 text-center">Créez des QR Codes traqués par table, chambre ou collaborateur dans « Choisir les canaux ».</p>
+                    ) : (
+                        <div className="space-y-2">
+                            {stats.top_sources.map(src => (
+                                <div key={src.source} className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/40 border border-amber-200/70 text-xs">
+                                    <span className="font-bold text-slate-900 font-mono">{src.source}</span>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-600">{src.count} avis</span>
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${src.positive_rate >= 60 ? 'badge-emerald' : 'badge-rose'}`}>
+                                            {src.positive_rate}% positifs
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
         </div>
     );
 }
@@ -1087,6 +1146,8 @@ function QuestionBuilder({
                 type: q.type,
                 optional: q.optional,
                 allow_comment: Boolean(q.allow_comment),
+                ...(q.condition?.question_id ? { condition: q.condition } : {}),
+                ...(q.translations ? { translations: q.translations } : {}),
                 ...(q.type === 'multiple' ? { choices: q.choices } : {}),
             }));
             await api(`/questionnaires/${detail.id}`, { title, questions: payload });
@@ -1521,6 +1582,89 @@ function QuestionBuilder({
                                             />
                                         </label>
                                     )}
+                                </div>
+
+                                {/* V2: Logique conditionnelle & Traductions EN/AR */}
+                                <div className="pt-3 border-t border-amber-900/10 space-y-3 text-xs">
+                                    <div className="space-y-1.5">
+                                        <label className="block font-bold text-slate-800">Logique conditionnelle (optionnel)</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <select
+                                                disabled={!canWrite}
+                                                value={activeQuestion.condition?.question_id ?? ''}
+                                                onChange={e => {
+                                                    const qId = e.target.value;
+                                                    updateQuestion(activeQuestion.id, {
+                                                        condition: qId ? { question_id: qId, operator: activeQuestion.condition?.operator ?? 'lte', value: activeQuestion.condition?.value ?? '3' } : null,
+                                                    });
+                                                }}
+                                                className="bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]"
+                                            >
+                                                <option value="">Toujours afficher</option>
+                                                {questions.filter(other => other.id !== activeQuestion.id).map((other, i) => (
+                                                    <option key={other.id} value={other.id}>Si Q{i + 1}: {other.title.slice(0, 22)}</option>
+                                                ))}
+                                            </select>
+                                            {activeQuestion.condition?.question_id && (
+                                                <>
+                                                    <select
+                                                        disabled={!canWrite}
+                                                        value={activeQuestion.condition.operator}
+                                                        onChange={e => updateQuestion(activeQuestion.id, { condition: { ...activeQuestion.condition, operator: e.target.value } })}
+                                                        className="bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]"
+                                                    >
+                                                        <option value="lte">≤ (inférieur ou égal)</option>
+                                                        <option value="gte">≥ (supérieur ou égal)</option>
+                                                        <option value="eq">= (égal à)</option>
+                                                    </select>
+                                                    <input
+                                                        type="text"
+                                                        disabled={!canWrite}
+                                                        value={activeQuestion.condition.value ?? ''}
+                                                        onChange={e => updateQuestion(activeQuestion.id, { condition: { ...activeQuestion.condition, value: e.target.value } })}
+                                                        placeholder="Ex: 3 ou no"
+                                                        className="bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]"
+                                                    />
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Traduction Anglais (EN)</label>
+                                            <input
+                                                type="text"
+                                                disabled={!canWrite}
+                                                value={activeQuestion.translations?.en?.title ?? ''}
+                                                onChange={e => updateQuestion(activeQuestion.id, {
+                                                    translations: {
+                                                        ...(activeQuestion.translations ?? {}),
+                                                        en: { ...(activeQuestion.translations?.en ?? {}), title: e.target.value },
+                                                    },
+                                                })}
+                                                placeholder="English question title..."
+                                                className="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Traduction Arabe (AR)</label>
+                                            <input
+                                                type="text"
+                                                dir="rtl"
+                                                disabled={!canWrite}
+                                                value={activeQuestion.translations?.ar?.title ?? ''}
+                                                onChange={e => updateQuestion(activeQuestion.id, {
+                                                    translations: {
+                                                        ...(activeQuestion.translations ?? {}),
+                                                        ar: { ...(activeQuestion.translations?.ar ?? {}), title: e.target.value },
+                                                    },
+                                                })}
+                                                placeholder="عنوان السؤال بالعربية..."
+                                                className="w-full bg-white border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px]"
+                                            />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         ) : (
@@ -2035,6 +2179,43 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
     const [copied, setCopied] = useState(false);
     const [showPrintModal, setShowPrintModal] = useState(false);
     const [modalInfo, setModalInfo] = useState(null);
+    const [sources, setSources] = useState([]);
+    const [newSourceLabel, setNewSourceLabel] = useState('');
+    const [newSourceCat, setNewSourceCat] = useState('table');
+
+    function loadSources() {
+        if (!establishment) return;
+        api(`/etablissements/${establishment.id}/sources`).then(setSources).catch(() => {});
+    }
+
+    useEffect(() => { loadSources(); }, [establishment?.id]);
+
+    async function addTrackingSource(e) {
+        e.preventDefault();
+        if (!newSourceLabel.trim()) return;
+        try {
+            await api(`/etablissements/${establishment.id}/sources`, {
+                label: newSourceLabel.trim(),
+                category: newSourceCat,
+                questionnaire_id: selected?.id ?? null,
+            });
+            setNewSourceLabel('');
+            loadSources();
+            onToast?.('QR Code / source traquée créée !');
+        } catch (err) {
+            onToast?.(err.message);
+        }
+    }
+
+    async function deleteTrackingSource(id) {
+        try {
+            await api(`/etablissements/${establishment.id}/sources/${id}`, undefined, 'DELETE');
+            loadSources();
+            onToast?.('Source supprimée.');
+        } catch (err) {
+            onToast?.(err.message);
+        }
+    }
 
     const publicUrl = selected?.public_token ? new URL('/q/' + selected.public_token, location.origin).href : null;
 
@@ -2217,6 +2398,88 @@ function ChannelsView({ establishment, questionnaires, selectedId, onSelectId, o
                 })}
             </div>
 
+            {/* V2: SOURCES & QR CODES PAR ZONE / TABLE / COLLABORATEUR */}
+            <div className="cream-card p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-900/10 pb-3">
+                    <div>
+                        <h2 className="font-serif-title text-sm font-bold text-slate-900">QR Codes &amp; Liens traqués par Zone / Table / Collaborateur</h2>
+                        <p className="text-[11px] text-gray-500">Suivez précisément quelle table, chambre ou membre de l'équipe génère chaque avis</p>
+                    </div>
+                    {publicUrl && (
+                        <a
+                            href={`${publicUrl}?kiosk=1`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-dark-gold px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+                        >
+                            <IconTablet className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Ouvrir Mode Kiosque ↗</span>
+                        </a>
+                    )}
+                </div>
+
+                <form onSubmit={addTrackingSource} className="flex flex-wrap items-center gap-2 text-xs">
+                    <input
+                        type="text"
+                        value={newSourceLabel}
+                        onChange={e => setNewSourceLabel(e.target.value)}
+                        placeholder="Ex: Table 12, Chambre 204, Serveur Karim..."
+                        className="flex-1 min-w-52 bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500"
+                    />
+                    <select
+                        value={newSourceCat}
+                        onChange={e => setNewSourceCat(e.target.value)}
+                        className="bg-white border border-amber-200 rounded-xl px-3 py-2 text-xs font-semibold"
+                    >
+                        <option value="table">Table</option>
+                        <option value="room">Chambre / Zone</option>
+                        <option value="staff">Collaborateur</option>
+                        <option value="channel">Canal</option>
+                    </select>
+                    <button type="submit" className="btn-gold-main px-4 py-2 rounded-full text-xs font-bold cursor-pointer">
+                        + Générer lien traqué
+                    </button>
+                </form>
+
+                {sources.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {sources.map(src => {
+                            const srcUrl = (src.public_token ? `${location.origin}/q/${src.public_token}` : publicUrl)
+                                ? `${src.public_token ? `${location.origin}/q/${src.public_token}` : publicUrl}?src=${encodeURIComponent(src.code)}`
+                                : null;
+                            return (
+                                <div key={src.id} className="p-3 rounded-xl bg-white border border-amber-200/70 text-xs space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-slate-900 truncate">{src.label}</p>
+                                            <span className="text-[10px] font-mono text-amber-700">?src={src.code}</span>
+                                        </div>
+                                        <button type="button" onClick={() => deleteTrackingSource(src.id)} className="text-rose-500 hover:text-rose-700 cursor-pointer p-1">
+                                            <IconTrash className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-amber-100">
+                                        <span>{src.scans_count} scans · {src.submissions_count} avis</span>
+                                        {srcUrl && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigator.clipboard?.writeText(srcUrl);
+                                                    onToast?.(`Lien copié pour ${src.label}`);
+                                                }}
+                                                className="text-amber-700 font-bold hover:underline cursor-pointer"
+                                            >
+                                                Copier lien
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+
             {/* PRINT MODAL / CHEVALET DE TABLE */}
             {showPrintModal && (
                 <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -2358,6 +2621,38 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                 };
             });
             onToast?.(`Statut mis à jour : ${newStatus === 'resolved' ? 'Résolu' : newStatus === 'contacted' ? 'Contacté' : 'Nouveau'}`);
+        } catch (err) {
+            onToast?.(err.message);
+        } finally {
+            setBusyId(null);
+        }
+    }
+
+    async function assignItem(submissionId, userId) {
+        setBusyId(submissionId);
+        try {
+            await api(`/reponses/${submissionId}/assigner`, { assigned_to: userId ? Number(userId) : null });
+            setData(prev => prev ? ({
+                ...prev,
+                data: prev.data.map(item => (item.id === submissionId ? { ...item, assigned_to: userId ? Number(userId) : null } : item)),
+            }) : prev);
+            onToast?.('Assignation mise à jour.');
+        } catch (err) {
+            onToast?.(err.message);
+        } finally {
+            setBusyId(null);
+        }
+    }
+
+    async function toggleFeaturedItem(submissionId, nextVal) {
+        setBusyId(submissionId);
+        try {
+            await api(`/reponses/${submissionId}/featured`, { is_featured: nextVal });
+            setData(prev => prev ? ({
+                ...prev,
+                data: prev.data.map(item => (item.id === submissionId ? { ...item, is_featured: nextVal } : item)),
+            }) : prev);
+            onToast?.(nextVal ? 'Avis publié sur le Mur d\'avis !' : 'Avis retiré du Mur d\'avis.');
         } catch (err) {
             onToast?.(err.message);
         } finally {
@@ -2550,11 +2845,48 @@ function ResponsesView({ questionnaires, selectedId, onSelectId, onToast }) {
                                                         <span>Alerte critique</span>
                                                     </span>
                                                 )}
+                                                {row.source_tag && (
+                                                    <span className="px-2 py-0.5 rounded-full badge-gold font-mono font-bold text-[10px]">
+                                                        #{row.source_tag}
+                                                    </span>
+                                                )}
+                                                {(row.tags ?? []).map(tag => (
+                                                    <span key={tag} className="px-2 py-0.5 rounded-full badge-slate font-semibold text-[10px]">
+                                                        {tag}
+                                                    </span>
+                                                ))}
                                                 <span className="text-gray-400 text-[11px]">{row.date} UTC · v{row.version}</span>
                                             </div>
 
-                                            {/* Status Selector + Contact Actions */}
-                                            <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                                            {/* Status Selector + V2 Ticket Assign + Featured + Contact Actions */}
+                                            <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                                                <button
+                                                    type="button"
+                                                    disabled={busyId === row.id}
+                                                    onClick={() => toggleFeaturedItem(row.id, !row.is_featured)}
+                                                    className={`px-2.5 py-1 rounded-full font-bold text-[10px] cursor-pointer border transition-colors ${
+                                                        row.is_featured
+                                                            ? 'bg-amber-500 text-white border-amber-500'
+                                                            : 'bg-white text-slate-700 border-amber-200 hover:bg-amber-50'
+                                                    }`}
+                                                    title="Afficher cet avis sur votre Mur d'avis public"
+                                                >
+                                                    {row.is_featured ? '★ Mur d\'avis' : '☆ Mur'}
+                                                </button>
+                                                {data.members?.length > 0 && (
+                                                    <select
+                                                        value={row.assigned_to ?? ''}
+                                                        disabled={busyId === row.id}
+                                                        onChange={e => assignItem(row.id, e.target.value)}
+                                                        className="rounded-full px-2.5 py-1 font-semibold text-[10px] bg-white border border-amber-200 text-slate-700 cursor-pointer"
+                                                        title="Assigner à un membre"
+                                                    >
+                                                        <option value="">Non assigné</option>
+                                                        {data.members.map(m => (
+                                                            <option key={m.id} value={m.id}>{m.name}</option>
+                                                        ))}
+                                                    </select>
+                                                )}
                                                 {row.contact?.phone && (
                                                     <>
                                                         <a
@@ -2770,6 +3102,23 @@ function ClientsView({ establishment, onToast }) {
                                                             <IconMail className="w-3.5 h-3.5" />
                                                         </a>
                                                     )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={async () => {
+                                                            if (!window.confirm('Anonymiser définitivement les coordonnées de ce client (RGPD) ?')) return;
+                                                            try {
+                                                                await api(`/clients/${row.id}/anonymiser`, {});
+                                                                setData(prev => prev ? { ...prev, data: prev.data.filter(r => r.id !== row.id) } : prev);
+                                                                onToast?.('Coordonnées anonymisées (RGPD).');
+                                                            } catch (err) {
+                                                                onToast?.(err.message);
+                                                            }
+                                                        }}
+                                                        className="w-7 h-7 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 inline-flex items-center justify-center cursor-pointer"
+                                                        title="Anonymiser ce client (RGPD)"
+                                                    >
+                                                        <IconTrash className="w-3.5 h-3.5" />
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -3070,7 +3419,7 @@ function MembersAndAdminView({ establishment, devmecaAdmin, onReload, onToast })
 }
 
 
-const VALID_SECTIONS = ['dashboard', 'questions', 'design', 'channels', 'responses', 'clients', 'settings'];
+const VALID_SECTIONS = ['dashboard', 'questions', 'design', 'channels', 'responses', 'clients', 'rewards', 'reputation', 'campaigns', 'settings'];
 
 function parseHash() {
     const raw = window.location.hash.replace(/^#/, '');
@@ -3197,6 +3546,9 @@ function Workspace() {
         { id: 'channels', label: 'Choisir les canaux', iconComponent: IconShareNode },
         { id: 'responses', label: 'Avis & Commentaires', iconComponent: IconChatBubble, badge: alertCount },
         { id: 'clients', label: 'Clients & Contacts', iconComponent: IconUsers },
+        { id: 'rewards', label: 'Récompenses & Coupons', iconComponent: IconCreditCard },
+        { id: 'reputation', label: 'Mur d\'Avis & Modèles', iconComponent: IconStar },
+        { id: 'campaigns', label: 'Campagnes & Groupe', iconComponent: IconTarget },
         { id: 'settings', label: 'Paramètres & Membres', iconComponent: IconGear },
     ];
 
@@ -3437,6 +3789,12 @@ function Workspace() {
                         <ResponsesView questionnaires={questionnaires} selectedId={selectedQuestionnaireId} onSelectId={selectQuestionnaire} onToast={showToast} />
                     ) : section === 'clients' ? (
                         <ClientsView establishment={establishment} onToast={showToast} />
+                    ) : section === 'rewards' ? (
+                        <RewardsView establishment={establishment} questionnaires={questionnaires} canWrite={canWrite} onToast={showToast} />
+                    ) : section === 'reputation' ? (
+                        <ReputationView establishment={establishment} canWrite={canWrite} onToast={showToast} />
+                    ) : section === 'campaigns' ? (
+                        <CampaignsView establishment={establishment} questionnaires={questionnaires} canWrite={canWrite} onToast={showToast} />
                     ) : (
                         <SettingsView
                             establishment={establishment}

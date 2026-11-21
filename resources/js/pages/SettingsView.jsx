@@ -69,10 +69,14 @@ export default function SettingsView({ establishment, devmecaAdmin, onReload, on
         two_factor_enabled: false,
         session_timeout_minutes: 120,
     });
+    const [auditLogs, setAuditLogs] = useState([]);
 
     useEffect(() => {
         if (!establishment || establishment.role !== 'owner') return;
         let active = true;
+        api(`/etablissements/${establishment.id}/audit-logs`)
+            .then(logs => { if (active) setAuditLogs(logs ?? []); })
+            .catch(() => {});
         api(`/etablissements/${establishment.id}/parametres`)
             .then(data => {
                 if (!active) return;
@@ -789,6 +793,26 @@ export default function SettingsView({ establishment, devmecaAdmin, onReload, on
                                 Déconnecter les autres sessions
                             </button>
                         </div>
+
+                        {isOwner && (
+                            <div className="p-4 rounded-xl bg-white border border-amber-200/70 space-y-2 text-xs">
+                                <p className="font-bold text-slate-900">Journal d'audit récent ({auditLogs.length})</p>
+                                {auditLogs.length === 0 ? (
+                                    <p className="text-[11px] text-gray-400">Aucune action enregistrée récemment.</p>
+                                ) : (
+                                    <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                                        {auditLogs.slice(0, 12).map(log => (
+                                            <div key={log.id} className="flex items-center justify-between text-[11px] py-1 border-b border-amber-100/80 last:border-0">
+                                                <span className="font-semibold text-slate-800 truncate pr-2">
+                                                    {log.actor_name || 'Système'} · <span className="font-mono text-amber-800">{log.action}</span>
+                                                </span>
+                                                <span className="text-gray-400 shrink-0">{String(log.created_at).slice(0, 16)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </div>
             )}
